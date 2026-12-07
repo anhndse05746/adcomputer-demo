@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Bản demo giao diện, không phải website bán hàng chính thức của ADComputer. Không đặt hàng hay thanh toán thật.">
+<title>[Demo] Giao diện mới ADComputer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B4DA2'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' font-family='sans-serif' fill='%23fff' text-anchor='middle'%3EAD%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Design tokens (đề xuất) ---------- */
+:root{
+  --brand:#0B4DA2; --brand-d:#082F66; --brand-1:#EAF1FB;
+  --lime:#7CC242;                      /* màu logo AD hiện tại */
+  --red:#E3262E; --red-d:#C11C23; --red-1:#FDEEEE;
+  --ink:#0F172A; --ink2:#334155; --mute:#64748B; --line:#E5E8EE; --bg:#F4F6F9;
+  --green:#16A34A; --amber:#F59E0B; --blue:#2563EB;
+  --f:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--f);background:#E9E7E2}
+
+/* ---------- Canvas shell ---------- */
+#vp{position:fixed;inset:0;cursor:grab;background-image:radial-gradient(#cbc7be 1.2px,transparent 1.2px);background-size:26px 26px}
+#vp.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;padding:220px;display:flex;flex-direction:column;gap:260px;width:max-content}
+.sec-h{font-size:104px;font-weight:800;color:#1F2937;letter-spacing:-3px;line-height:1}
+.sec-h small{display:block;font-size:34px;font-weight:500;color:#6B7280;letter-spacing:0;margin-top:18px}
+.row{display:flex;gap:140px;align-items:flex-start;flex-wrap:wrap;max-width:3900px}
+.unit{display:flex;gap:44px;align-items:flex-start}
+.board-t{font:600 24px var(--f);color:#374151;margin-bottom:16px;display:flex;gap:12px;align-items:center}
+.board-t b{background:#111827;color:#fff;border-radius:8px;padding:3px 11px;font-size:19px}
+.scr{background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);border-radius:12px;overflow:hidden;color:var(--ink);font-size:14px;position:relative;cursor:default}
+.scr.d{width:1280px}
+.scr.m{width:390px;border-radius:40px;border:11px solid #0b0b0f;background:#fff}
+.note{width:400px;background:#FFF7C2;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.13);padding:24px 26px;font-size:16.5px;line-height:1.5;color:#3b3415;transform:rotate(.5deg);flex:none}
+.note h4{margin:0 0 6px;font-size:20px}
+.note .k{font-weight:800;color:#9A3412;font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;margin-top:14px}
+.note ol,.note ul{padding-left:22px;margin:6px 0}
+.note li{margin:4px 0}
+.note .was{color:#7c6f3a;font-size:14.5px}
+.pin{position:absolute;z-index:9;top:-11px;left:-11px;width:28px;height:28px;border-radius:50%;background:#F59E0B;color:#111;font:800 14px/28px var(--f);text-align:center;box-shadow:0 0 0 4px rgba(245,158,11,.35);font-style:normal}
+.note .n{display:inline-block;width:22px;height:22px;border-radius:50%;background:#F59E0B;color:#111;font:800 12px/22px var(--f);text-align:center;margin-right:6px}
+.rel{position:relative}
+
+#bar{position:fixed;left:16px;top:16px;right:16px;z-index:50;display:flex;gap:10px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+#bar .t{background:#111827;color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px}
+#bar .t span{color:#9CA3AF;font-weight:500;margin-left:8px}
+#bar button,#bar select{font:600 13px var(--f);height:40px;border-radius:10px;border:1px solid #d6d3cc;background:#fff;padding:0 14px;cursor:pointer}
+#bar .z{min-width:64px;text-align:center;background:#fff;border-radius:10px;border:1px solid #d6d3cc;height:40px;line-height:38px;font-size:13px;font-weight:600}
+#hint{position:fixed;left:16px;bottom:16px;z-index:50;background:rgba(17,24,39,.85);color:#e5e7eb;font-size:12.5px;padding:8px 12px;border-radius:10px}
+
+/* ---------- UI kit ---------- */
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.f{display:flex}.fc{display:flex;align-items:center}.col{display:flex;flex-direction:column}.jb{justify-content:space-between}.wrapf{flex-wrap:wrap}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+.fl{flex:1;min-width:0}
+.mute{color:var(--mute)}.xs{font-size:12px}.sm{font-size:13px}.b{font-weight:700}.xb{font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px;white-space:nowrap}
+.btn.p{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.br{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.o{border-color:var(--brand);color:var(--brand)}
+.btn.dk{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.lg{height:52px;font-size:16px;padding:0 22px;border-radius:12px}
+.btn.sm{height:32px;font-size:13px;padding:0 12px;border-radius:8px}
+.btn.w{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--ink2);white-space:nowrap}
+.chip.on{border-color:var(--brand);color:var(--brand);background:var(--brand-1);font-weight:600}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--red);color:#fff;line-height:1.2;white-space:nowrap}
+.badge.g{background:#DCFCE7;color:#166534}.badge.y{background:#FEF3C7;color:#92400E}.badge.bl{background:var(--brand-1);color:var(--brand)}.badge.dk{background:var(--ink)}
+.price{color:var(--red);font-weight:800}
+.old{color:#94A3B8;text-decoration:line-through;font-size:13px}
+.inp{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;display:flex;align-items:center;color:var(--mute);font-size:14px;background:#fff;gap:8px}
+.inp.fill{color:var(--ink)}
+.lbl{font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:6px}
+.box{border:1px solid var(--line);border-radius:14px;background:#fff}
+.hr{height:1px;background:var(--line)}
+.tog{width:38px;height:22px;border-radius:99px;background:var(--brand);position:relative;flex:none}
+.tog:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tog.off{background:#CBD5E1}.tog.off:after{right:auto;left:3px}
+.cb{width:18px;height:18px;border-radius:5px;border:1.5px solid #CBD5E1;flex:none;display:grid;place-items:center}
+.cb.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.cb.on svg{width:12px;height:12px;stroke-width:3}
+.radio{width:18px;height:18px;border-radius:50%;border:1.5px solid #CBD5E1;flex:none}
+.radio.on{border:5px solid var(--brand)}
+
+/* product placeholder image */
+.ph{display:grid;place-items:center;position:relative;background:linear-gradient(150deg,#F8FAFC,#E9EEF5);color:#9AA7B8;border-radius:10px;overflow:hidden}
+.ph svg.i{width:42%;height:42%;stroke-width:1.15}
+.ph .code{position:absolute;right:8px;bottom:6px;font:700 10px var(--f);color:#A0AEC0;letter-spacing:.06em}
+
+/* product card */
+.card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:7px;position:relative}
+.card .ph{aspect-ratio:1/1}
+.card .bd{position:absolute;top:18px;left:18px;display:flex;gap:4px;flex-direction:column;align-items:flex-start}
+.card .cmp{position:absolute;top:18px;right:18px;font-size:11px;color:var(--mute);display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.9);padding:3px 6px;border-radius:6px}
+.card .cmp .cb{width:14px;height:14px}
+.card .brd{font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+.card .nm{font-weight:600;font-size:14px;line-height:1.38;height:39px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.specs{display:flex;flex-wrap:wrap;gap:4px;height:22px;overflow:hidden}
+.specs span{font-size:11px;background:#F1F5F9;color:#475569;border-radius:6px;padding:3px 6px;white-space:nowrap}
+.rate{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.rate svg.i{width:13px;height:13px;fill:#F59E0B;stroke:#F59E0B}
+.card .pr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:24px}
+.card .pr .price{font-size:17px}
+.card .ft{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-top:2px}
+.stock{color:var(--green);display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500}
+.stock:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stock.o{color:var(--amber)}
+.addc{width:34px;height:34px;border-radius:10px;background:var(--brand-1);color:var(--brand);display:grid;place-items:center}
+.inst{font-size:11.5px;color:var(--brand);font-weight:600;height:16px}
+.card.sm .nm{font-size:13px}.card.sm .pr .price{font-size:15px}
+
+/* desktop chrome */
+.top{background:var(--brand-d);color:#C7D2E5;font-size:12.5px;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.top .fc{gap:22px}
+.top b{color:#fff}
+.hd{display:flex;align-items:center;gap:20px;padding:14px 32px;background:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.6px;color:var(--brand-d);white-space:nowrap}
+.logo i{width:42px;height:42px;border-radius:11px;background:var(--brand-d);color:var(--lime);display:grid;place-items:center;font-style:normal;font-size:17px;font-weight:800;letter-spacing:-1px}
+.logo small{display:block;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:.02em;margin-top:-2px}
+.dmbtn{height:46px;border-radius:12px;background:var(--brand);color:#fff;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:700;white-space:nowrap}
+.srch{flex:1;display:flex;align-items:center;height:46px;border:2px solid var(--brand);border-radius:12px;padding:0 5px 0 14px;gap:10px;color:var(--mute);background:#fff}
+.srch .go{margin-left:auto;background:var(--brand);color:#fff;height:34px;padding:0 16px;border-radius:8px;display:flex;align-items:center;gap:6px;font-weight:600}
+.hact{display:flex;gap:18px}
+.hact>div{display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:1.3;color:var(--mute);position:relative;white-space:nowrap}
+.hact>div b{display:block;font-size:13px;color:var(--ink)}
+.hact .ib{width:40px;height:40px;border-radius:11px;background:var(--bg);display:grid;place-items:center;color:var(--ink2);position:relative}
+.cnt{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.nav{display:flex;align-items:center;gap:6px;padding:0 32px 12px;font-size:13.5px;background:#fff;border-bottom:1px solid var(--line)}
+.nav .chip{height:30px}
+.wrap{padding:24px 32px}
+.h2{font-size:22px;font-weight:800;margin:0;display:flex;align-items:center;gap:12px;letter-spacing:-.3px}
+.h3{font-size:16px;font-weight:700;margin:0}
+.seeall{font-size:13.5px;color:var(--brand);font-weight:600;display:flex;align-items:center;gap:2px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.crumb{font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.crumb svg.i{width:12px;height:12px}
+.foot{background:#0B1220;color:#94A3B8;padding:36px 32px 22px;font-size:13px}
+.foot h5{color:#fff;font-size:14px;margin:0 0 12px}
+.foot .lnk div{margin:7px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs div{padding:12px 16px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs .on{color:var(--brand);border-color:var(--brand)}
+.seg{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}
+.seg div{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.table{width:100%;border-collapse:collapse;font-size:13.5px}
+.table td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.table tr td:first-child{color:var(--mute);width:38%;background:#FAFBFC}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+.chat{position:absolute;right:24px;bottom:24px;display:flex;align-items:center;gap:10px;background:var(--brand);color:#fff;border-radius:999px;padding:8px 18px 8px 8px;font-weight:700;box-shadow:0 10px 24px rgba(11,77,162,.35);z-index:8}
+.chat i{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--brand);display:grid;place-items:center;font-style:normal}
+.bar{height:6px;border-radius:9px;background:#FDE2E3;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#F97316,var(--red));border-radius:9px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;height:36px}
+.stepper span{width:34px;display:grid;place-items:center;color:var(--mute)}
+.stepper b{width:34px;text-align:center}
+.sticky-tag{position:absolute;right:12px;top:12px;font:700 11px var(--f);background:#111827;color:#fff;padding:4px 8px;border-radius:6px;z-index:6;letter-spacing:.04em}
+
+/* header: icon trên, nhãn dưới để nhường chỗ cho ô tìm kiếm */
+.hact{gap:14px}.hact>div{flex-direction:column;gap:3px;font-size:0}.hact>div b{font-size:11.5px;font-weight:600}.hact .ib{width:34px;height:34px}.hact .cnt{font-size:11px}
+.srch{min-width:0}.srch .fl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.srch .go{white-space:nowrap;flex:none}
+.card{color:var(--ink)}
+.scr.m .pin{left:3px;top:3px;width:22px;height:22px;font-size:12px;line-height:22px}
+.rel[style*=sticky]>.pin{left:4px}
+/* mobile */
+.m .sb{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:700}
+.m .mh{background:var(--brand-d);color:#fff;padding:10px 14px 12px}
+.m .ms{height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--mute);font-size:13px}
+.m .tabbar{position:absolute;left:0;right:0;bottom:0;height:74px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding-top:8px;font-size:10.5px;color:var(--mute);z-index:7}
+.m .tabbar div{display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+.m .tabbar .on{color:var(--brand);font-weight:700}
+.m .hs{display:flex;gap:10px;overflow:hidden;padding:0 14px}
+.m .card{padding:9px;border-radius:12px}
+.m .card .nm{font-size:12.5px;height:35px}
+.m .card .pr .price{font-size:14.5px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px 24px;z-index:8}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:#CBD5E1;margin:0 auto 12px}
+#demoBtn{background:var(--red)!important;color:#fff;border-color:var(--red)!important}
+#demo{position:fixed;inset:0;z-index:100;background:#DDE2EA;display:none;flex-direction:column}
+#demo.on{display:flex}
+#dbar{height:52px;flex:none;background:#111827;color:#fff;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px}
+#dbar button,#dtour button{font:600 13px var(--f);height:34px;border-radius:8px;border:0;background:#374151;color:#fff;padding:0 12px;cursor:pointer;white-space:nowrap}
+#dbar button.on,#dbar button.hot,#dtour .hot{background:var(--red)}
+#dstage{flex:1;overflow:auto;position:relative}
+#dscr{margin:0 auto}
+#demo .pin,#demo .sticky-tag,#dscr .chat{display:none}
+#demo .scr{overflow:visible;box-shadow:none;border-radius:0;min-height:100%}
+#demo .scr.d{margin:0 auto}
+#demo .scr.m{margin:20px auto;border-radius:40px;overflow:hidden;min-height:0}
+#demo .hd{position:sticky;top:0;z-index:20}
+#demo :is(.card,.btn,.chip,.seeall,.logo,.dmbtn,.go,.hact>div,.seg>div,.tabs>div,.tog,.radio,.cb,.stepper span,.tabbar>div,[data-a],.foot .lnk div,.top span,.nav span){cursor:pointer}
+#demo .card:hover{border-color:var(--brand);box-shadow:0 8px 20px rgba(11,77,162,.12)}
+#demo .btn:hover{filter:brightness(.95)}
+#demo input{border:0;outline:0;background:none;font:inherit;color:var(--ink);width:100%;min-width:0}
+#demo .inp:focus-within{border-color:var(--brand)}
+#demo .inp.err{border-color:var(--red);background:var(--red-1)}
+#demo [data-page=cart] .cb,#demo [data-page=cart] .fc:has(>.cb)>span:not(.old){display:none}
+#demo [data-page=cart] [data-row]>span:last-child{display:block!important;cursor:pointer}
+#demo [data-page=cart] div:has(>.radio){border-color:var(--line)!important;background:#fff!important}
+#demo [data-page=cart] div:has(>.radio.on){border-color:var(--brand)!important;background:var(--brand-1)!important}
+#dchat{position:absolute;right:22px;bottom:100px;z-index:30;border:0;border-radius:99px;background:var(--brand);color:#fff;font:700 13px var(--f);padding:13px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+#demo.mob #dchat{display:none}
+#dtoast{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:60;opacity:0;transition:.2s;pointer-events:none}
+#dtoast.on{opacity:1}
+#dmodal{position:absolute;inset:0;z-index:50;background:rgba(15,23,42,.55);display:none;place-items:center;padding:16px}
+#dmodal.on{display:grid}
+#dmodal>div{background:#fff;border-radius:18px;padding:22px;width:min(560px,100%);max-height:85%;overflow:auto;font-size:14px}
+#dsug{position:absolute;left:0;right:0;top:50px;background:#fff;border-radius:12px;box-shadow:0 20px 40px rgba(0,0,0,.2);overflow:hidden;z-index:30;color:var(--ink)}
+#dsug>div{padding:10px 14px}#dsug>div:hover{background:var(--brand-1)}
+#dtour{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:#111827;color:#fff;border-radius:16px;padding:16px 18px;z-index:55;display:none;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#dtour.on{display:block}
+#demo .thl{outline:4px solid #F59E0B!important;outline-offset:4px;border-radius:12px}
+.mshell{height:844px;display:flex;flex-direction:column;background:var(--bg);position:relative}
+.mshell .mb{flex:1;overflow-y:auto;min-height:0;padding:12px 14px}
+.mshell .tabbar{position:static!important;flex:none}
+.mshell .mg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mshell .mg .card{min-width:0}.mshell .mfoot{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 14px 18px;display:flex;gap:8px;align-items:center}
+@media(max-width:700px){#demo .scr.m{width:100%;border:0;border-radius:0;margin:0;height:100%}#dscr{height:100%}.mshell{height:100%}.mshell .sb{display:none}#dbar .dk,#hint{display:none}#bar{flex-wrap:wrap}}
+#demo .ph.im{background:#fff!important}
+.ph.im img{width:100%;height:100%;object-fit:contain;padding:4%;position:absolute;inset:0}
+#demo .th{border:1px solid var(--line)}#demo .th.on{border:2px solid var(--brand)}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px}.gal .ph{flex:0 0 100%;height:280px;scroll-snap-align:start}
+#dnote{background:#FEF3C7;color:#78350F;font:600 12px/1.4 var(--f);text-align:center;padding:5px 12px;flex:none}
+</style>
+</head>
+<body>
+<div id="demo" class="on">
+ <div id="dnote">Bản demo giao diện, không phải web chính thức của ADComputer. Không bán hàng thật.</div>
+ <div id="dbar"><button id="dback">← Lùi</button><b class="dk">ADComputer · Demo giao diện mới</b><span style="flex:1"></span><button id="dd" class="dk">Desktop</button><button id="dm" class="dk">Mobile</button><button id="dreset">Làm lại</button><button id="dt" class="hot">▶ Tour</button></div>
+ <div style="flex:1;min-height:0;position:relative;display:flex"><div id="dstage"><div id="dscr"></div></div><button id="dchat">Chat với ADComputer</button><div id="dtour"></div><div id="dmodal"></div><div id="dtoast"></div></div>
+</div>
+<script>
+/* =========================================================
+   Icons (line, 24px grid)
+   ========================================================= */
+const P={
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L21 8H6"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+chev:'<path d="m9 6 6 6-6 6"/>', chevl:'<path d="m15 6-6 6 6 6"/>', chevd:'<path d="m6 9 6 6 6-6"/>',
+star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+truck:'<path d="M1 4h14v12H1zM15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+store:'<path d="M3 9 4.5 4h15L21 9M3 9v11h18V9M3 9h18"/><path d="M9 20v-6h6v6"/>',
+menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+sort:'<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+check:'<path d="m5 12 5 5 9-10"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+x:'<path d="M18 6 6 18M6 6l12 12"/>',
+headphone:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
+speaker:'<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="6" r="1"/>',
+mouse:'<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/>',
+keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+router:'<rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 18h.01M10 18h.01M15 14l3-9M9 14 6 5"/>',
+camera:'<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="3"/><path d="M8 21h8M12 17v4"/>',
+ssd:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 16h4"/>',
+cable:'<path d="M7 3v5a5 5 0 0 0 10 0V3"/><path d="M12 13v8M5 3h4M15 3h4"/>',
+hub:'<rect x="3" y="8" width="14" height="8" rx="2"/><path d="M17 12h4M6 12h.01M9 12h.01M12 12h.01"/>',
+software:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="m9 11 2 2 4-4"/>',
+ram:'<rect x="2" y="7" width="20" height="9" rx="1"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M6 10h3M11 10h3"/>',
+home:'<path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/>',
+pin:'<path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+gift:'<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8S10 3 7.5 3a2.5 2.5 0 0 0 0 5M12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+cam2:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+compare:'<path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/>',
+key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/>',
+download:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+building:'<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>',
+tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>',
+mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/>',
+doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M17 20h4v-3"/>',
+eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+award:'<circle cx="12" cy="8" r="6"/><path d="M8.2 13 7 22l5-3 5 3-1.2-9"/>',
+};
+const I=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" ${s?`style="${s}"`:''}>${P[n]||''}</svg>`;
+const pin=n=>`<i class="pin">${n}</i>`;
+const vnd=v=>v.toLocaleString('vi-VN')+'₫';
+/* ảnh sản phẩm (nguồn: adcomputer.vn). ph() nhận sản phẩm, khoá ảnh hoặc tên icon; icon danh mục dùng ảnh đại diện */
+const IMG={mr4:1,mr5:1,w800:1,cs900:1,hub:1,hd140:1,tos1:1,c35:1,cm609:1,g244:4,g27:4,mag322:4,g502:3,g102:3,c7:1,c310:4,kas:1,kstd:1,bkav:1,fury:1};
+const RP={cable:'hd140',hub:'hub',speaker:'mr5',headphone:'w800',mouse:'g502',monitor:'g244',ssd:'cs900',ram:'fury',router:'c7',camera:'c310',software:'kas'};
+const src=(k,i=0)=>`img/${k}-${i}.webp`;
+const ph=(x,code,h='',extra='')=>{const k=typeof x=='object'?x.im:RP[x]||(IMG[x]&&x),alt=typeof x=='object'?x.n.replace(/"/g,'&quot;'):'';
+ return k?`<div class="ph im" style="${h}${extra}"><img src="${src(k)}" alt="${alt}" loading="lazy"></div>`:`<div class="ph" style="${h}${extra}">${I(x)}${code?`<span class="code">${code}</span>`:''}</div>`};
+
+/* =========================================================
+   Catalog — tên & giá lấy từ adcomputer.vn (06/12/2026);
+   giá có dấu * là giá minh họa (chưa thu thập được giá thật).
+   ========================================================= */
+const PR={
+ mr4:{n:'Loa kiểm âm Edifier MR4 MKII (cặp)',b:'Edifier',ic:'speaker',p:3490000,o:4590000,s:['42W RMS','Bluetooth 5.3','TRS/RCA'],r:4.8,rv:126,tag:'Bán chạy',code:'MR4'},
+ mr5:{n:'Loa kiểm âm Edifier MR5 3 đường tiếng',b:'Edifier',ic:'speaker',p:3960000,o:5900000,s:['110W','Hi-Res','LDAC'],r:4.9,rv:58,code:'MR5'},
+ w800:{n:'Tai nghe Bluetooth Edifier W800BT SE',b:'Edifier',ic:'headphone',p:890000,o:1090000,s:['BT 5.3','Pin 75h'],r:4.6,rv:212,code:'W800'},
+ cs900:{n:'Ổ cứng SSD PNY CS900 500GB 2.5" SATA III',b:'PNY',ic:'ssd',p:1150000,o:1600000,s:['550MB/s','SATA III'],r:4.7,rv:89,code:'CS900'},
+ hub:{n:'Hub chuyển đổi Type-C Ugreen 90568 6-in-1',b:'Ugreen',ic:'hub',p:955000,o:1190000,s:['HDMI 4K60','PD 100W','USB 3.0'],r:4.8,rv:301,tag:'Mới',code:'90568'},
+ hd140:{n:'Cáp HDMI 2.1 Ugreen HD140 8K 2m',b:'Ugreen',ic:'cable',p:231000,o:390000,s:['8K60/4K120','48Gbps'],r:4.9,rv:540,code:'HD140'},
+ tos1:{n:'Dây audio quang Toslink Ugreen (loại 1)',b:'Ugreen',ic:'cable',p:154000,o:156000,s:['Toslink'],r:4.7,rv:31,code:'SPDIF'},
+ tos2:{n:'Dây audio quang Toslink Ugreen (loại 2)',b:'Ugreen',ic:'cable',p:122000,o:130000,s:['Toslink'],r:4.8,rv:44,code:'SPDIF'},
+ tos3:{n:'Dây audio quang Toslink Ugreen (loại 3)',b:'Ugreen',ic:'cable',p:110000,o:126000,s:['Toslink'],r:4.6,rv:27,code:'SPDIF'},
+ c35:{n:'Cáp chuyển đổi Type-C sang 3.5mm Ugreen',b:'Ugreen',ic:'cable',p:248000,o:250000,s:['Type-C','3.5mm'],r:4.7,rv:65,code:'C-3.5'},
+ cm609:{n:'Bộ kéo dài HDMI Ugreen CM609 50m qua cáp mạng',b:'Ugreen',ic:'cable',p:950000,s:['1080p','50m Cat6'],r:4.5,rv:37,code:'CM609'},
+ g244:{n:'Màn hình MSI MAG 244F 23.8" IPS 200Hz',b:'MSI',ic:'monitor',p:3190000,o:3435000,s:['FHD','200Hz','1ms'],r:4.8,rv:74,code:'244F'},
+ g27:{n:'Màn hình MSI Optix G27CQ4 27" 2K 165Hz cong',b:'MSI',ic:'monitor',p:8900000,o:9550000,s:['2K','165Hz','VA cong'],r:4.7,rv:41,code:'G27CQ4'},
+ mag322:{n:'Màn hình MSI MAG322CQRV 31.5" 2K cong',b:'MSI',ic:'monitor',p:11990000,s:['2K','144Hz','1000R'],r:4.6,rv:19,code:'322CQ'},
+ g502:{n:'Chuột không dây Logitech G502 Lightspeed',b:'Logitech',ic:'mouse',p:2190000,o:2690000,s:['HERO 25K','Lightspeed'],r:4.9,rv:388,tag:'Bán chạy',code:'G502',est:1},
+ g102:{n:'Chuột gaming Logitech G102 Lightsync',b:'Logitech',ic:'mouse',p:399000,o:499000,s:['8000 DPI','RGB'],r:4.8,rv:920,code:'G102',est:1},
+ c7:{n:'Router Wi-Fi TP-Link Archer C7 AC1750',b:'TP-Link',ic:'router',p:1090000,o:1290000,s:['AC1750','Băng tần kép'],r:4.6,rv:144,code:'C7',est:1},
+ c310:{n:'Camera Wi-Fi ngoài trời TP-Link Tapo C310',b:'TP-Link',ic:'camera',p:790000,o:990000,s:['3MP','IP66','Đàm thoại 2 chiều'],r:4.7,rv:265,code:'C310',est:1},
+ kas:{n:'Phần mềm Kaspersky Premium 1 năm',b:'Kaspersky',ic:'software',p:590000,o:850000,s:['Key điện tử','Nhận ngay'],r:4.8,rv:76,tag:'Key 5 phút',code:'KPR',est:1},
+ bkav:{n:'Phần mềm diệt virus Bkav Pro AI 1 năm',b:'BKAV',ic:'software',p:290000,o:350000,s:['Key điện tử','Nhận ngay'],r:4.7,rv:133,tag:'Key 5 phút',code:'BKAV',est:1},
+ fury:{n:'RAM Kingston Fury Beast 16GB DDR5 5600MHz',b:'Kingston',ic:'ram',p:1390000,o:1590000,s:['DDR5','5600MHz','CL36'],r:4.8,rv:97,code:'FURY',est:1},
+};
+Object.keys(PR).forEach(k=>PR[k].im=/^tos/.test(k)?'tos1':k);
+const card=(k,o={})=>{const p=PR[k];const off=p.o?Math.round((1-p.p/p.o)*100):0;return `
+<div class="card ${o.sm?'sm':''}" data-k="${k}">
+  ${ph(p,p.code)}
+  <div class="bd">${off?`<span class="badge">-${off}%</span>`:''}${p.tag?`<span class="badge ${p.tag.startsWith('Key')?'bl':'dk'}">${p.tag}</span>`:''}</div>
+  ${o.cmp?`<div class="cmp"><span class="cb ${o.cmpOn?'on':''}">${o.cmpOn?I('check'):''}</span>So sánh</div>`:''}
+  <div class="brd">${p.b}</div>
+  <div class="nm">${p.n}</div>
+  ${o.nospec?'':`<div class="specs">${p.s.map(x=>`<span>${x}</span>`).join('')}</div>`}
+  <div class="rate">${I('star')}<b style="color:var(--ink)">${p.r}</b> (${p.rv}) · Đã bán ${Math.round(p.rv*3.4)}</div>
+  <div class="pr"><span class="price">${vnd(p.p)}${p.est?'<sup style="font-size:10px;color:#94a3b8">*</sup>':''}</span>${p.o?`<span class="old">${vnd(p.o)}</span>`:''}</div>
+  <div class="inst">${p.p>=3000000?'Trả góp 0% · '+vnd(Math.round(p.p/6/1000)*1000)+'/th':''}</div>
+  <div class="ft"><span class="stock ${o.oos?'o':''}">${o.oos?'Đặt trước · giao 3–5 ngày':p.ic=='software'?'Key có sẵn':'Sẵn hàng HN · HCM'}</span><span class="addc">${I('cart')}</span></div>
+</div>`};
+
+/* =========================================================
+   Shared desktop chrome
+   ========================================================= */
+const CATS=[['cable','Sạc, cáp & Phụ kiện'],['hub','Hub, Docking & Chuyển đổi'],['speaker','Loa & Âm thanh'],['headphone','Tai nghe'],['mouse','Chuột & Bàn phím'],['monitor','Màn hình'],['ssd','SSD & Lưu trữ'],['ram','RAM & Linh kiện PC'],['router','Thiết bị mạng'],['camera','Camera an ninh'],['software','Phần mềm bản quyền'],['tag','Hàng xả kho · Outlet']];
+const logo=()=>`<div class="logo"><i>AD</i><div>ADComputer<small>Hàng chính hãng · Giá cực tốt</small></div></div>`;
+const header=(o={})=>`
+<div class="top"><div class="fc">${I('store','width:14px;height:14px')} Showroom <b>Hà Nội</b> · <b>TP.HCM</b><span>|</span><span>${I('truck','width:14px;height:14px;vertical-align:-2px')} Giao nhanh 2h nội thành</span></div>
+<div class="fc"><span>Tra cứu đơn hàng</span><span>Tra cứu bảo hành</span><span>${I('building','width:14px;height:14px;vertical-align:-2px')} Khách doanh nghiệp (VAT)</span><span>Hotline <b>0972.590.455</b></span></div></div>
+<div class="hd ${o.rel?'rel':''}">${o.pinH?pin(o.pinH):''}
+  ${logo()}
+  <div class="dmbtn ${o.dmOn?'rel':''}" style="${o.dmOn?'background:var(--brand-d)':''}">${I(o.dmOn?'x':'menu')} Danh mục</div>
+  <div class="srch rel">${o.pinS?pin(o.pinS):''}${I('search')}<span class="fl" style="${o.q?'color:var(--ink);font-weight:500':''}">${o.q||'Tìm chuột, hub Type-C, cáp HDMI, key Kaspersky…'}</span>${o.q?'':`<span style="color:#94A3B8">${I('mic')}</span><span style="color:#94A3B8">${I('cam2')}</span>`}<span class="go">${I('search','width:16px;height:16px')} Tìm</span></div>
+  <div class="hact">
+    <div><span class="ib">${I('tools')}</span><span>Build<b>Góc làm việc</b></span></div>
+    <div><span class="ib">${I('box')}</span><span>Tra cứu<b>Đơn · Bảo hành</b></span></div>
+    <div><span class="ib">${I('user')}</span><span>Xin chào<b>Đăng nhập</b></span></div>
+    <div><span class="ib">${I('cart')}<span class="cnt">2</span></span><span>Giỏ hàng<b>Giỏ hàng</b></span></div>
+  </div>
+</div>
+${o.nonav?'':`<div class="nav">
+  <span class="xs mute" style="margin-right:6px">Thương hiệu:</span>
+  ${['Ugreen','Edifier','Logitech','TP-Link','Kingston','MSI','PNY','Kaspersky','BKAV'].map(b=>`<span class="chip">${b}</span>`).join('')}
+  <span style="margin-left:auto" class="fc g16 sm"><span class="fc g6" style="color:var(--red);font-weight:700">${I('bolt','width:16px;height:16px')} Flash sale</span><span class="b">Combo tiết kiệm</span><span class="b">Hướng dẫn & Tin tức</span></span>
+</div>`}`;
+const footer=()=>`
+<div class="ft" style="background:var(--brand-d);color:#fff;padding:22px 32px;display:flex;gap:24px;align-items:center">
+  <div class="fl"><div class="b" style="font-size:18px">Nhận ưu đãi & mã giảm giá mỗi tuần</div><div style="color:#B9C6DD;font-size:13px">Không spam · huỷ bất kỳ lúc nào</div></div>
+  <div class="inp" style="width:360px;border:0">${I('mail')} Email hoặc số điện thoại</div><span class="btn p">Đăng ký</span>
+</div>
+<div class="foot">
+ <div class="f g24">
+  <div style="width:300px">${logo().replace('color:var(--brand-d)','')}<div style="margin-top:12px;line-height:1.6">Bản demo giao diện, không phải website bán hàng chính thức của ADComputer. Không đặt hàng hay thanh toán thật.</div></div>
+  <div class="fl lnk"><h5>Hỗ trợ khách hàng</h5><div>Hướng dẫn mua hàng</div><div>Trả góp 0%</div><div>Tra cứu đơn hàng</div><div>Tra cứu bảo hành</div><div>Xuất hoá đơn VAT</div></div>
+  <div class="fl lnk"><h5>Chính sách</h5><div>Bảo hành & đổi trả 15 ngày</div><div>Vận chuyển & giao 2h</div><div>Thanh toán</div><div>Bảo mật thông tin</div><div>Kích hoạt key bản quyền</div></div>
+  <div class="fl lnk"><h5>Showroom</h5><div>HN: Lô BT4-7 + BT4-10, KĐG Tứ Hiệp – Ngũ Hiệp, Thanh Trì</div><div>HCM: 266/82/18 Tô Hiến Thành, P. Hòa Hưng</div><div style="color:#fff">8:00 – 21:00 · T2 – CN</div></div>
+  <div class="fl lnk"><h5>Liên hệ</h5><div>Mua hàng <b style="color:#fff">0972.590.455</b></div><div>Bảo hành <b style="color:#fff">0397.891.646</b></div><div>Doanh nghiệp <b style="color:#fff">024.6292.4186</b></div><div class="f g6" style="margin-top:12px">${['VISA','MoMo','VietQR','COD'].map(x=>`<span style="background:#1E293B;color:#CBD5E1;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700">${x}</span>`).join('')}</div></div>
+ </div>
+ <div class="hr" style="background:#1E293B;margin:22px 0 14px"></div>
+ <div class="xs">Giá, tồn kho, đánh giá và chính sách trong bản demo chỉ để minh hoạ.</div>
+</div>`;
+const chatBtn=(n)=>`<div class="chat rel">${n?pin(n):''}<i>${I('chat')}</i>Chat với ADComputer<span style="background:#22C55E;width:8px;height:8px;border-radius:50%"></span></div>`;
+
+/* =========================================================
+   Desktop screens
+   ========================================================= */
+const S={};
+S.home=()=>`
+${header({pinS:2,rel:1})}
+<div class="wrap" style="background:var(--bg);padding-top:18px">
+ <div class="f g16" style="height:400px">
+  <div class="box rel" style="width:250px;padding:8px 0;flex:none">${pin(1)}
+   ${CATS.map(([ic,t],i)=>`<div class="fc g10" style="padding:6.5px 16px;font-size:13.5px;${i==2?'background:var(--brand-1);color:var(--brand);font-weight:600':''}">${I(ic,'width:17px;height:17px')}<span class="fl">${t}</span>${I('chev','width:13px;height:13px;color:#CBD5E1')}</div>`).join('')}
+  </div>
+  <div class="rel fl" style="border-radius:16px;background:linear-gradient(120deg,#071A3A 0%,#0B4DA2 60%,#1D6FD6 100%);color:#fff;padding:44px 48px;display:flex;flex-direction:column;justify-content:center">${pin(3)}
+   <span class="badge" style="align-self:flex-start;background:var(--lime);color:#0B1F0A">TUẦN LỄ UGREEN · 01 – 15/12</span>
+   <div style="font-size:40px;font-weight:800;letter-spacing:-1.2px;line-height:1.1;margin:14px 0 10px">Sạc nhanh, Hub & Cáp<br>giảm đến <span style="color:#FFD43B">40%</span></div>
+   <div style="color:#C7D7F0;font-size:15px;max-width:380px">Hơn 600 sản phẩm Ugreen chính hãng, bảo hành 18 tháng 1 đổi 1.</div>
+   <div class="f g10" style="margin-top:22px"><span class="btn p lg">Mua ngay</span><span class="btn lg" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">Xem 614 sản phẩm</span></div>
+   <div style="position:absolute;right:32px;bottom:40px;opacity:.9;display:flex;gap:18px">${ph('hub','','width:190px;height:190px;background:rgba(255,255,255,.08);color:#fff;border-radius:24px')}</div>
+   <div class="fc g6" style="position:absolute;left:48px;bottom:20px"><i style="width:26px;height:6px;border-radius:9px;background:#fff"></i>${'<i style="width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.45)"></i>'.repeat(3)}<span style="font-size:12px;color:#C7D7F0;margin-left:6px">1 / 4</span></div>
+  </div>
+  <div class="col g16" style="width:290px;flex:none">
+   <div class="fl rel" style="border-radius:16px;background:linear-gradient(135deg,#0F172A,#1E3A8A);color:#fff;padding:22px">${pin(4)}<span class="badge bl">BẢN QUYỀN</span><div class="xb" style="font-size:20px;margin:10px 0 4px;line-height:1.25">Kaspersky · BKAV<br>nhận key trong 5 phút</div><div style="color:#BFD0EE;font-size:12.5px">Giao qua email + SMS, 24/7</div><div class="seeall" style="color:#fff;margin-top:12px">Mua key ${I('chev','width:14px;height:14px')}</div></div>
+   <div class="fl" style="border-radius:16px;background:linear-gradient(135deg,#ECFCCB,#BEF264);padding:22px;color:#1A2E05"><span class="badge dk">MỚI</span><div class="xb" style="font-size:20px;margin:10px 0 4px;line-height:1.25">Build góc làm việc<br>giảm thêm 5% combo</div><div style="font-size:12.5px">Màn hình + chuột + loa + hub</div><div class="seeall" style="color:#1A2E05;margin-top:12px">Bắt đầu build ${I('chev','width:14px;height:14px')}</div></div>
+  </div>
+ </div>
+ <div class="box f" style="margin-top:16px;padding:14px 20px;justify-content:space-between">
+  ${[['shield','100% chính hãng','Đại lý ủy quyền 9 thương hiệu'],['truck','Giao nhanh 2h','Nội thành HN & HCM, miễn phí từ 300k'],['refresh','Đổi mới 15 ngày','Lỗi nhà sản xuất, 1 đổi 1'],['card','Trả góp 0%','Qua thẻ tín dụng 3–12 tháng'],['building','Xuất VAT doanh nghiệp','Báo giá trong 30 phút']].map(([i,a,b])=>`<div class="fc g10"><span style="width:40px;height:40px;border-radius:12px;background:var(--brand-1);color:var(--brand);display:grid;place-items:center">${I(i)}</span><div><div class="b sm">${a}</div><div class="xs mute">${b}</div></div></div>`).join('')}
+ </div>
+
+ <div class="rel" style="margin-top:22px;border-radius:18px;background:linear-gradient(90deg,#E3262E,#F25B2A);padding:16px;color:#fff">${pin(5)}
+  <div class="fc g16" style="margin-bottom:14px;padding:0 4px">
+   <div class="fc g8 xb" style="font-size:24px;letter-spacing:-.5px">${I('bolt','width:26px;height:26px;fill:#FFD43B;stroke:#FFD43B')} FLASH SALE</div>
+   <div class="fc g6 sm">Kết thúc sau ${['02','14','36'].map(x=>`<b style="background:#0F172A;border-radius:6px;padding:3px 7px;font-size:15px">${x}</b>`).join(':')}</div>
+   <div class="seg" style="margin-left:24px;background:rgba(255,255,255,.18)"><div class="on">Đang diễn ra · 20:00</div><div style="color:#fff">22:00 · Sắp mở</div><div style="color:#fff">Ngày mai 09:00</div></div>
+   <span class="seeall" style="color:#fff;margin-left:auto">Xem tất cả ${I('chev','width:14px;height:14px')}</span>
+  </div>
+  <div class="grid5">${['hd140','hub','w800','cs900','g102'].map((k,i)=>card(k,{sm:1,nospec:1}).replace('<div class="ft">',`<div class="bar"><i style="width:${[78,45,62,30,88][i]}%"></i></div><div class="xs" style="color:var(--red);font-weight:600;margin-top:-2px">Đã bán ${[39,18,31,12,44][i]}/50 · còn ${[11,32,19,38,6][i]} suất</div><div class="ft" style="display:none">`)).join('')}</div>
+ </div>
+
+ <div class="rel" style="margin-top:28px">${pin(6)}
+  <div class="fc jb" style="margin-bottom:14px"><h2 class="h2">Mua theo danh mục</h2></div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">
+   ${CATS.map(([ic,t])=>`<div class="box col g8" style="padding:16px 10px;align-items:center;text-align:center">${ph(ic,'','width:64px;height:64px;border-radius:16px;background:var(--brand-1);color:var(--brand)')}<div class="sm b" style="line-height:1.3">${t}</div></div>`).join('')}
+  </div>
+ </div>
+
+ <div class="box rel" style="margin-top:28px;padding:18px">${pin(7)}
+  <div class="fc g12" style="margin-bottom:14px"><h2 class="h2">${I('speaker','width:22px;height:22px;color:var(--brand)')} Loa & Âm thanh</h2>
+   <div class="fc g6">${['Tất cả','Loa kiểm âm','Loa bluetooth','Loa vi tính','Soundbar','Edifier','Ugreen'].map((c,i)=>`<span class="chip ${i==0?'on':''}">${c}</span>`).join('')}</div>
+   <span class="seeall" style="margin-left:auto">Xem tất cả 57 ${I('chev','width:14px;height:14px')}</span></div>
+  <div class="grid5">${['mr4','mr5','w800','hd140','hub'].map(k=>card(k)).join('')}</div>
+ </div>
+
+ <div class="rel" style="margin-top:28px;border-radius:18px;background:var(--brand-d);color:#fff;padding:24px;display:flex;gap:24px;align-items:center">${pin(8)}
+  <div style="width:300px"><span class="badge" style="background:var(--lime);color:#0B1F0A">PHẦN MỀM BẢN QUYỀN</span><div class="xb" style="font-size:26px;line-height:1.2;margin:10px 0 8px">Thanh toán xong,<br>key về ngay.</div><div style="color:#BFD0EE;font-size:13.5px;line-height:1.55">Tự động gửi key qua email + SMS, lưu trong tài khoản, nhắc gia hạn trước 30 ngày.</div><div class="f g10" style="margin-top:14px"><span class="btn p">Xem tất cả key</span><span class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Báo giá số lượng lớn</span></div></div>
+  <div class="fl" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;color:var(--ink)">${['kas','bkav'].map(k=>card(k,{sm:1,nospec:1})).join('')}
+   ${[['Kaspersky Standard','3 thiết bị · 1 năm',420000],['Bkav Pro AI','5 máy · doanh nghiệp',1290000]].map(([a,b,c])=>`<div class="card sm">${ph(a[0]=='K'?'kstd':'bkav','KEY')}<div class="brd">Bản quyền</div><div class="nm">${a} — ${b}</div><div class="pr"><span class="price">${vnd(c)}<sup style="font-size:10px;color:#94a3b8">*</sup></span></div><div class="inst"></div><div class="ft"><span class="stock">Key có sẵn</span><span class="addc">${I('cart')}</span></div></div>`).join('')}
+  </div>
+ </div>
+
+ <div class="f g16" style="margin-top:28px">
+  <div class="box fl rel" style="padding:18px">${pin(9)}
+   <div class="fc jb" style="margin-bottom:12px"><h2 class="h2">Hướng dẫn & tin công nghệ</h2><span class="seeall">Tất cả bài viết ${I('chev','width:14px;height:14px')}</span></div>
+   <div class="f g16">${[['Chọn hub Type-C cho MacBook: đừng mua sai chuẩn PD','monitor'],['Edifier MR4 vs MR5: góc làm nhạc tại gia nên chọn loa nào?','speaker'],['Kích hoạt Kaspersky Premium trong 3 bước','software']].map(([t,ic],i)=>`<div class="fl col g8">${ph(ic,'','height:130px;'+(i==0?'background:linear-gradient(135deg,#DBEAFE,#EFF6FF)':''))}<span class="xs mute">${['Hướng dẫn','So sánh','Bản quyền'][i]} · 0${i+3}/12/2026</span><div class="b sm" style="line-height:1.4">${t}</div></div>`).join('')}</div>
+  </div>
+  <div class="box rel" style="width:380px;padding:18px">${pin(10)}
+   <h2 class="h2" style="margin-bottom:12px">Showroom</h2>
+   ${[['Hà Nội','Lô BT4-7 + BT4-10, KĐG Tứ Hiệp – Ngũ Hiệp, Thanh Trì','024.3200.7957'],['TP. Hồ Chí Minh','266/82/18 Tô Hiến Thành, P. Hòa Hưng','0903.793.307']].map(([a,b,c])=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="fc jb"><b>${a}</b><span class="badge g">Đang mở · đến 21:00</span></div><div class="sm mute" style="margin:4px 0 8px">${b}</div><div class="f g8"><span class="btn sm o">${I('pin','width:15px;height:15px')} Chỉ đường</span><span class="btn sm">${I('phone','width:15px;height:15px')} ${c}</span></div></div>`).join('')}
+  </div>
+ </div>
+ <div class="box fc" style="margin-top:16px;padding:16px 22px;gap:28px;justify-content:space-between">
+  <span class="xs mute b" style="letter-spacing:.08em">ĐẠI LÝ ỦY QUYỀN</span>
+  ${['UGREEN','EDIFIER','logitech','tp-link','Kingston','msi','PNY','kaspersky','BKAV'].map(b=>`<span style="font-weight:800;font-size:18px;color:#94A3B8;letter-spacing:-.3px">${b}</span>`).join('')}
+ </div>
+</div>
+${footer()}
+${chatBtn(11)}`;
+
+S.mega=()=>`
+${header({dmOn:1,nonav:1})}
+<div class="rel" style="height:560px;background:var(--bg)">
+ <div class="overlay"></div>
+ <div class="rel" style="position:absolute;left:32px;top:0;right:32px;display:flex;background:#fff;border-radius:0 0 16px 16px;box-shadow:0 30px 60px rgba(0,0,0,.25);height:520px">${pin(1)}
+  <div style="width:260px;border-right:1px solid var(--line);padding:8px 0">${CATS.map(([ic,t],i)=>`<div class="fc g10" style="padding:7px 18px;font-size:13.5px;${i==0?'background:var(--brand-1);color:var(--brand);font-weight:700;border-left:3px solid var(--brand)':''}">${I(ic,'width:17px;height:17px')}<span class="fl">${t}</span>${I('chev','width:13px;height:13px')}</div>`).join('')}</div>
+  <div class="fl" style="padding:22px 26px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px;align-content:start">
+   ${[['Theo loại',['Củ sạc nhanh GaN','Sạc dự phòng','Cáp USB-C / Lightning','Cáp HDMI / DisplayPort','Cáp mạng & đầu bấm','Dây audio quang / 3.5mm','Giá đỡ laptop, điện thoại']],
+      ['Theo thương hiệu',['Ugreen <span class="badge">Hot</span>','Baseus','Anker','Jasoz','Kingston','Orico']],
+      ['Theo chuẩn kết nối',['USB-C PD 100W','Thunderbolt 4','HDMI 2.1 (8K)','DisplayPort 1.4','USB 3.2 Gen 2','Cat6 / Cat7']],
+      ['Theo mức giá',['Dưới 200.000₫','200 – 500.000₫','500k – 1 triệu','Trên 1 triệu']]].map(([h,l])=>`<div><div class="b" style="margin-bottom:10px;font-size:14px">${h}</div>${l.map(x=>`<div class="sm" style="padding:5px 0;color:var(--ink2)">${x}</div>`).join('')}</div>`).join('')}
+   <div style="grid-column:1/5;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px">
+    ${[['Bán chạy nhất tuần','HD140 Cáp HDMI 2.1','hd140'],['Combo sạc MacBook','Củ GaN 65W + cáp C-C','cable'],['Hàng mới về','Hub Ugreen 90568','hub']].map(([a,b,ic])=>`<div class="fc g12" style="background:var(--bg);border-radius:12px;padding:12px">${ph(PR[ic]||ic,'','width:58px;height:58px;background:#fff')}<div><div class="xs mute">${a}</div><div class="b sm">${b}</div></div></div>`).join('')}
+   </div>
+  </div>
+ </div>
+</div>`;
+
+S.search=()=>`
+${header({q:'chuot',nonav:1})}
+<div class="rel" style="height:520px;background:var(--bg)">
+ <div class="overlay"></div>
+ <div class="rel" style="position:absolute;left:470px;top:-6px;width:560px;background:#fff;border-radius:16px;box-shadow:0 30px 60px rgba(0,0,0,.25)">${pin(1)}
+  <div style="padding:12px 16px;background:var(--brand-1);font-size:13px">Hiển thị kết quả cho <b>“chuột”</b> · tìm chính xác “chuot”</div>
+  <div style="padding:14px 16px 6px" class="rel">${pin(2)}<div class="xs mute b" style="letter-spacing:.06em;margin-bottom:8px">GỢI Ý TỪ KHÓA</div>
+   ${['chuột không dây','chuột gaming logitech','chuột bluetooth văn phòng','lót chuột cỡ lớn'].map(x=>`<div class="fc g10 sm" style="padding:6px 0">${I('search','width:15px;height:15px;color:#94A3B8')}<span>${x.replace('chuột','<b>chuột</b>')}</span></div>`).join('')}</div>
+  <div class="hr"></div>
+  <div style="padding:14px 16px" class="rel">${pin(3)}<div class="xs mute b" style="letter-spacing:.06em;margin-bottom:8px">SẢN PHẨM</div>
+   ${['g502','g102'].map(k=>{const p=PR[k];return `<div class="fc g12" style="padding:8px 0">${ph(p,'','width:52px;height:52px')}<div class="fl"><div class="sm b">${p.n}</div><div class="fc g8"><span class="price">${vnd(p.p)}</span><span class="old">${vnd(p.o)}</span><span class="badge">-${Math.round((1-p.p/p.o)*100)}%</span></div></div><span class="stock">Sẵn hàng</span></div>`}).join('')}</div>
+  <div class="hr"></div>
+  <div style="padding:12px 16px" class="fc jb"><div class="f g6">${['Chuột gaming (24)','Chuột văn phòng (31)','Logitech (65)'].map(x=>`<span class="chip">${x}</span>`).join('')}</div><span class="seeall">Xem 58 kết quả ${I('chev','width:14px;height:14px')}</span></div>
+ </div>
+</div>`;
+
+S.listing=()=>`
+${header({})}
+<div class="wrap" style="padding-top:14px">
+ <div class="crumb">Trang chủ ${I('chev')} <b style="color:var(--ink)">Loa & Âm thanh</b></div>
+ <div class="fc g12" style="margin:10px 0 14px"><h1 style="font-size:28px;margin:0;letter-spacing:-.6px">Loa & Âm thanh</h1><span class="mute">57 sản phẩm</span></div>
+ <div class="f g10 rel" style="margin-bottom:18px">${pin(1)}${[['speaker','Loa kiểm âm',12],['speaker','Loa bluetooth',18],['speaker','Loa vi tính',9],['headphone','Tai nghe',14],['cable','Cáp & DAC audio',22],['mic','Micro',4]].map(([ic,t,n])=>`<div class="box fc g10" style="padding:8px 14px 8px 8px">${ph(ic,'','width:44px;height:44px;background:var(--brand-1);color:var(--brand)')}<div><div class="b sm">${t}</div><div class="xs mute">${n} sản phẩm</div></div></div>`).join('')}</div>
+ <div class="f g20">
+  <div class="rel" style="width:256px;flex:none">${pin(2)}
+   <div class="box" style="padding:16px">
+    <div class="fc jb"><b>Bộ lọc</b><span class="xs" style="color:var(--brand)">Xóa tất cả</span></div>
+    <div class="fc jb" style="margin:14px 0;padding:10px 12px;background:var(--bg);border-radius:10px"><span class="sm b">Chỉ hiện sẵn hàng</span><span class="tog"></span></div>
+    <div class="b sm" style="margin-bottom:8px">Thương hiệu</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${[['Edifier',38],['Ugreen',9],['Logitech',4],['Microlab',3],['Divoom',2],['JBL',1]].map(([a,n,on])=>`<div class="sm" style="border:1px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand-1)':'#fff'};border-radius:8px;padding:6px 8px;font-weight:${on?700:500}">${a} <span class="mute xs">${n}</span></div>`).join('')}</div>
+    <div class="hr" style="margin:14px 0"></div>
+    <div class="b sm" style="margin-bottom:8px">Khoảng giá</div>
+    ${['Dưới 1 triệu','1 – 3 triệu','3 – 5 triệu','Trên 5 triệu'].map((x,i)=>`<div class="fc g8 sm" style="padding:4px 0"><span class="radio"></span>${x}</div>`).join('')}
+    <div class="f g6" style="margin-top:8px"><div class="inp fill" style="height:34px;font-size:13px;flex:1">Từ ₫</div><div class="inp fill" style="height:34px;font-size:13px;flex:1">Đến ₫</div></div>
+    <div class="hr" style="margin:14px 0"></div>
+    ${[['Loại loa',['Kiểm âm (monitor)','2.0 / 2.1','Soundbar']],['Kết nối',['Bluetooth','Optical','USB / DAC']],['Công suất',['Dưới 20W','20 – 50W','Trên 50W']]].map(([h,l],j)=>`<div class="fc jb b sm" style="margin-bottom:6px">${h}${I('chevd','width:14px;height:14px')}</div>${l.map((x,i)=>`<div class="fc g8 sm" style="padding:4px 0"><span class="cb ${false?'on':''}">${false?I('check'):''}</span>${x}<span class="mute xs" style="margin-left:auto">${[14,9,6][i]}</span></div>`).join('')}<div style="height:10px"></div>`).join('')}
+    <div class="b sm" style="margin:4px 0 8px">Có hàng tại showroom</div>
+    <div class="f g6"><span class="chip on">Hà Nội</span><span class="chip">TP.HCM</span></div>
+   </div>
+  </div>
+  <div class="fl">
+   <div class="fc jb rel" style="margin-bottom:12px">${pin(3)}
+    <div class="seg">${['Nổi bật','Bán chạy','Mới nhất','Giảm nhiều','Giá thấp → cao','Giá cao → thấp'].map((x,i)=>`<div class="${i==0?'on':''}">${x}</div>`).join('')}</div>
+    <div class="seg"><div class="on">${I('grid','width:16px;height:16px')}</div><div>${I('list','width:16px;height:16px')}</div></div>
+   </div>
+   <div class="f g6 fc" style="margin-bottom:14px"><span class="xs mute">Đang lọc:</span>${['Sẵn hàng','Có hàng HN'].map(x=>`<span class="chip on" style="height:28px">${x} ${I('x','width:13px;height:13px')}</span>`).join('')}<span class="xs mute" style="margin-left:6px">→ 57 kết quả</span></div>
+   <div class="grid4 rel">${pin(4)}${['mr4','mr5','w800','c35','tos1','tos2','tos3'].map((k,i)=>card(k,{cmp:1,cmpOn:i==0||i==1,oos:i==6})).join('')}</div>
+   <div class="fc g6" style="justify-content:center;margin:22px 0 6px">${['‹','1','2','3','…','6','›'].map((x,i)=>`<span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:600;${i==1?'background:var(--brand);color:#fff':'border:1px solid var(--line)'}">${x}</span>`).join('')}</div>
+   <div class="box sm mute" style="padding:14px 16px;margin-top:12px;line-height:1.6"><b style="color:var(--ink)">Về danh mục Loa & Âm thanh</b> — đoạn mô tả SEO ngắn được đặt <b>dưới</b> lưới sản phẩm (không đẩy sản phẩm xuống)… <span style="color:var(--brand)">Xem thêm</span></div>
+  </div>
+ </div>
+</div>
+<div class="rel" style="position:sticky;bottom:0;margin:0 32px 20px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 14px 30px rgba(0,0,0,.25)">${pin(5)}
+ <b class="fc g8">${I('compare')} So sánh (2/4)</b>
+ ${['mr4','mr5'].map(k=>`<div class="fc g8" style="background:#1E293B;border-radius:10px;padding:6px 10px 6px 6px">${ph(PR[k],'','width:34px;height:34px;background:#334155;color:#CBD5E1')}<span class="sm">${PR[k].n.slice(0,26)}…</span>${I('x','width:14px;height:14px;color:#94A3B8')}</div>`).join('')}
+ <div style="border:1.5px dashed #475569;border-radius:10px;padding:12px 18px;color:#94A3B8" class="sm">+ Thêm sản phẩm</div>
+ <span class="btn p" style="margin-left:auto">So sánh ngay</span>
+</div>`;
+
+const bundleOf=k=>[k,...['hd140','w800','hub'].filter(x=>x!=k).slice(0,2)];
+S.pdp=(k='mr4')=>{const p=PR[k],mr=k=='mr4',sw=p.ic=='software',B=bundleOf(k);return `
+${header({})}
+<div class="wrap" style="padding-top:14px">
+ <div class="crumb">Trang chủ ${I('chev')} ${p.b} ${I('chev')} <b style="color:var(--ink)">${p.n}</b></div>
+ <div class="f g24" style="margin-top:14px">
+  <div class="rel" style="width:500px;flex:none">${pin(1)}
+   <div id="dmain">${ph(p,p.code,'height:500px;border-radius:18px')}</div>
+   <div class="f g8" style="margin-top:10px">${IMG[p.im]>1?[...Array(IMG[p.im]).keys()].map(i=>`<div class="ph im th ${i?'':'on'}" data-a="img" data-v="${src(p.im,i)}" style="width:88px;height:88px"><img src="${src(p.im,i)}" alt=""></div>`).join(''):''}</div>
+   <div class="f g8" style="margin-top:12px"><span class="chip">${I('eye','width:15px;height:15px')} Video unbox</span><span class="chip">${I('heart','width:15px;height:15px')} Yêu thích</span><span class="chip">${I('compare','width:15px;height:15px')} So sánh</span><span class="chip">${I('share','width:15px;height:15px')} Chia sẻ</span></div>
+  </div>
+  <div class="fl">
+   <div class="fc g8">${p.tag?`<span class="badge dk">${p.tag}</span>`:''}<span class="badge g">${p.b} chính hãng</span></div>
+   <h1 style="font-size:26px;margin:10px 0 6px;letter-spacing:-.5px;line-height:1.25">${p.n}</h1>
+   <div class="fc g12 sm mute">${I('star','width:15px;height:15px;fill:#F59E0B;stroke:#F59E0B')}<b style="color:var(--ink)">${p.r}</b> (${p.rv} đánh giá) · Mã: ${p.code}</div>
+   <div class="f g20" style="margin-top:16px">
+    <div class="fl">
+     <div class="rel" style="background:var(--red-1);border-radius:16px;padding:16px 18px">${pin(2)}
+      <div class="fc g10"><span class="price" style="font-size:32px;letter-spacing:-.8px">${vnd(p.p)}</span>${p.o?`<span class="old" style="font-size:15px">${vnd(p.o)}</span><span class="badge">-${Math.round((1-p.p/p.o)*100)}%</span>`:''}</div>
+      <div class="sm" style="margin-top:4px">${p.o?`Tiết kiệm <b style="color:var(--red)">${vnd(p.o-p.p)}</b> · `:''}Giá đã gồm VAT</div>
+      <div class="fc g8 sm" style="${p.p<3e6?'display:none;':''}margin-top:10px;padding-top:10px;border-top:1px dashed #F5B5B8">${I('card','width:16px;height:16px;color:var(--brand)')} Trả góp 0% chỉ từ <b>${vnd(Math.round(p.p/6/1000)*1000)}/tháng</b> qua thẻ tín dụng <span class="seeall" style="margin-left:auto">Tính trả góp ${I('chev','width:13px;height:13px')}</span></div>
+     </div>
+     <div style="margin-top:16px;${mr?'':'display:none'}"><div class="lbl">Màu sắc</div><div class="f g8"><span class="chip on">${'<i style="width:14px;height:14px;border-radius:50%;background:#111"></i>'} Đen</span><span class="chip"><i style="width:14px;height:14px;border-radius:50%;background:#fff;border:1px solid #ccc"></i> Trắng</span></div></div>
+     <div class="rel box" style="margin-top:16px;padding:14px 16px;${mr?'':'display:none'}">${pin(3)}
+      <div class="fc jb"><b class="fc g8">${I('gift','width:18px;height:18px;color:var(--red)')} Ưu đãi đi kèm (3)</b><span class="xs" style="color:var(--brand)">Thu gọn</span></div>
+      ${['Tặng cáp audio Ugreen RCA 1.5m trị giá 150.000₫','Giảm thêm 5% khi mua kèm tai nghe / micro','Bảo hành mở rộng +12 tháng chỉ 199.000₫'].map((x,i)=>`<div class="fc g10 sm" style="padding:6px 0"><span style="width:20px;height:20px;border-radius:50%;background:var(--red-1);color:var(--red);font-size:11px;font-weight:800;display:grid;place-items:center">${i+1}</span>${x}</div>`).join('')}
+     </div>
+     <div class="f g10 rel" style="margin-top:16px">${pin(4)}
+      <div class="stepper"><span>${I('minus','width:14px;height:14px')}</span><b>1</b><span>${I('plus','width:14px;height:14px')}</span></div>
+      <span class="btn p lg fl col" style="height:58px;line-height:1.15;gap:0">MUA NGAY<span style="font-size:11.5px;font-weight:500;opacity:.9">Giao 2h hoặc nhận tại showroom</span></span>
+     </div>
+     <div class="f g10" style="margin-top:10px"><span class="btn lg o fl">${I('cart')} Thêm vào giỏ</span><span class="btn lg br fl col" style="${p.p<3e6?'display:none;':''}line-height:1.15;gap:0;height:52px">TRẢ GÓP 0%<span style="font-size:11px;font-weight:500;opacity:.9">Duyệt online 15 phút</span></span></div>
+    </div>
+    <div style="width:290px;flex:none" class="col g12">
+     <div class="box rel" style="padding:14px 16px;${sw?'display:none':''}">${pin(5)}<b class="sm">Còn hàng tại showroom</b>
+      ${[['Hà Nội · Thanh Trì','Còn 8','g'],['TP.HCM · Hòa Hưng','Còn 2','y']].map(([a,b,c])=>`<div class="fc jb sm" style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="fc g6">${I('store','width:15px;height:15px;color:var(--mute)')}${a}</span><span class="badge ${c}">${b}</span></div>`).join('')}
+      <div class="xs mute" style="margin-top:8px">Đặt trước 17:00 · nhận hàng trong 2 giờ</div></div>
+     <div class="box" style="padding:14px 16px">${[['shield','Bảo hành 12 tháng chính hãng'],['refresh','1 đổi 1 trong 15 ngày nếu lỗi'],['truck','Miễn phí giao hàng toàn quốc'],['building','Xuất hoá đơn VAT doanh nghiệp']].map(([i,t])=>`<div class="fc g10 sm" style="padding:6px 0">${I(i,'width:17px;height:17px;color:var(--brand)')}${t}</div>`).join('')}</div>
+     <div class="box fc g10" style="padding:12px 16px"><span style="width:40px;height:40px;border-radius:50%;background:var(--brand-1);color:var(--brand);display:grid;place-items:center">${I('chat')}</span><div class="fl"><div class="b sm">Cần tư vấn?</div><div class="xs mute">Chat Zalo · gọi 0972.590.455</div></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="box rel" style="margin-top:24px;padding:16px 18px">${pin(6)}
+  <div class="fc jb" style="margin-bottom:12px"><b style="font-size:17px">Thường được mua cùng</b></div>
+  <div class="fc g16">${B.map((k,i)=>`${i?`<span style="font-size:24px;color:var(--mute)">+</span>`:''}<div class="fc g10" style="width:260px"><span class="cb on">${I('check')}</span>${ph(PR[k],'','width:64px;height:64px')}<div><div class="sm b" style="line-height:1.3">${PR[k].n.slice(0,30)}…</div><div class="price sm">${vnd(PR[k].p)}</div></div></div>`).join('')}
+   <div style="margin-left:auto;text-align:right"><div class="sm mute">Tổng 3 sản phẩm</div><div class="price" style="font-size:22px">${vnd(B.reduce((a,x)=>a+PR[x].p,0))}</div><span class="btn p" style="margin-top:6px">Thêm cả 3 vào giỏ</span></div></div>
+ </div>
+
+ <div class="rel" style="position:relative;margin-top:24px">${pin(7)}
+  <div class="tabs" style="background:#fff;position:relative"><div class="on">Mô tả</div><div>Thông số kỹ thuật</div><div>Đánh giá (${p.rv})</div><div>Hỏi đáp</div><div>Chính sách</div><span class="sticky-tag" style="top:8px">STICKY KHI CUỘN</span></div>
+  <div class="f g24" style="margin-top:18px">
+   <div class="fl">
+    <div class="b" style="font-size:17px;margin-bottom:10px">Điểm nổi bật</div>
+    ${(mr?['Driver 4" composite + tweeter lụa 1", 42W RMS — chuẩn kiểm âm phòng nhỏ','Kết nối Bluetooth 5.3, TRS 6.35mm, RCA, AUX — cắm được mọi nguồn','3 chế độ âm (Monitor / Music / Gaming) + điều khiển qua app Edifier ConneX']:p.s).map(x=>`<div class="fc g10 sm" style="padding:6px 0;align-items:flex-start">${I('check','width:17px;height:17px;color:var(--green)')}${x}</div>`).join('')}
+    ${ph(p,'','height:200px;margin-top:12px')}
+    <div class="b" style="font-size:17px;margin:22px 0 10px">Đánh giá từ khách đã mua</div>
+    <div class="box f g24" style="padding:16px">
+     <div style="text-align:center;width:140px"><div class="xb" style="font-size:44px">${p.r}</div><div style="color:#F59E0B">★★★★★</div><div class="xs mute">${p.rv} đánh giá</div></div>
+     <div class="fl col g6">${[[5,88],[4,9],[3,2],[2,1],[1,0]].map(([s,v])=>`<div class="fc g8 xs">${s}★<div class="fl" style="height:7px;border-radius:9px;background:#EEF2F7"><div style="width:${v}%;height:100%;border-radius:9px;background:#F59E0B"></div></div><span class="mute" style="width:30px">${v}%</span></div>`).join('')}</div>
+     <div class="col g8" style="width:200px"><span class="btn br">Viết đánh giá</span><div class="f g4 wrapf">${['Có ảnh (34)','5★','Mới nhất'].map(x=>`<span class="chip" style="height:26px;font-size:12px">${x}</span>`).join('')}</div></div>
+    </div>
+   </div>
+   <div style="width:400px;flex:none">
+    <div class="b" style="font-size:17px;margin-bottom:10px">Thông số chính</div>
+    <table class="table box" style="overflow:hidden">${(mr?[['Công suất','42W RMS (21W × 2)'],['Driver','Bass 4" + Tweeter 1"'],['Tần số đáp ứng','60Hz – 40kHz'],['Kết nối','Bluetooth 5.3, TRS, RCA, AUX'],['Kích thước','148 × 230 × 198 mm'],['Bảo hành','12 tháng chính hãng']]:[['Thương hiệu',p.b],['Mã',p.code],...p.s.map((x,i)=>['Thông số '+(i+1),x])]).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+    <div class="seeall" style="margin-top:10px">Xem đầy đủ thông số ${I('chev','width:14px;height:14px')}</div>
+   </div>
+  </div>
+ </div>
+ <div style="margin-top:26px"><div class="fc jb" style="margin-bottom:12px"><h2 class="h2">Sản phẩm tương tự</h2><span class="seeall">Xem thêm ${I('chev','width:14px;height:14px')}</span></div><div class="grid5">${['mr5','w800','hd140','hub','g102','mr4'].filter(x=>x!=k).slice(0,5).map(k=>card(k,{sm:1})).join('')}</div></div>
+</div>
+<div class="rel" style="position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.08);padding:10px 32px;display:flex;align-items:center;gap:14px">${pin(8)}
+ ${ph(p,'','width:46px;height:46px')}<div class="fl"><div class="b sm">${p.n}</div><div class="xs mute">Còn hàng</div></div>
+ <span class="price" style="font-size:20px">${vnd(p.p)}</span>${p.p>=3e6?`<span class="btn br">Trả góp 0%</span>`:''}<span class="btn p" style="padding:0 28px">MUA NGAY</span>
+</div>`};
+
+S.cart=(d={cart:[['mr4',1],['hub',1]],t:{list:5780000,sub:4445000,combo:0,cp:100000,total:4345000},coupon:true})=>`
+${header({nonav:1})}
+<div class="wrap" style="background:var(--bg);padding-bottom:36px">
+ <div class="fc g10 rel" style="justify-content:center;margin:4px 0 22px">${pin(1)}
+  ${['Giỏ hàng','Thông tin nhận hàng','Thanh toán','Hoàn tất'].map((s,i)=>`<div class="fc g8 sm ${i<2?'b':'mute'}"><span style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;${i<2?'background:var(--brand);color:#fff':'background:#E2E8F0'}">${i==0?I('check','width:14px;height:14px'):i+1}</span>${s}</div>${i<3?'<span style="width:60px;height:2px;background:'+(i<1?'var(--brand)':'#E2E8F0')+'"></span>':''}`).join('')}
+ </div>
+ <div class="f g20">
+  <div class="fl col g16">
+   <div class="box" style="padding:18px">
+    <div class="fc jb" style="margin-bottom:6px"><b style="font-size:17px">Giỏ hàng (${d.cart.reduce((a,c)=>a+c[1],0)})</b><span class="fc g8 sm"><span class="cb on">${I('check')}</span>Chọn tất cả</span></div>
+    ${d.cart.map(([k,q])=>{const p=PR[k];return `<div class="fc g12" data-row="${k}" style="padding:14px 0;border-bottom:1px solid var(--line)"><span class="cb on">${I('check')}</span>${ph(p,'','width:76px;height:76px')}<div class="fl"><div class="b sm">${p.n}</div><div class="xs mute" style="margin:3px 0">${p.b}${p.ic=='software'?' · Key điện tử':''}</div>${k=='mr4'?`<div class="xs fc g6" style="color:var(--red)">${I('gift','width:13px;height:13px')} Tặng kèm: Cáp audio Ugreen RCA 1.5m</div>`:''}</div><div class="stepper"><span>${I('minus','width:14px;height:14px')}</span><b>${q}</b><span>${I('plus','width:14px;height:14px')}</span></div><div style="width:120px;text-align:right"><div class="price">${vnd(p.p)}</div>${p.o?`<div class="old">${vnd(p.o)}</div>`:''}</div><span style="color:#94A3B8">${I('trash')}</span></div>`}).join('')}
+   </div>
+   <div class="box rel" style="padding:18px">${pin(2)}
+    <b style="font-size:17px">Thông tin nhận hàng</b>
+    <div class="seg" style="margin:12px 0 14px"><div class="on">${I('truck','width:15px;height:15px;vertical-align:-3px')} Giao tận nơi</div><div>${I('store','width:15px;height:15px;vertical-align:-3px')} Nhận tại showroom</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+     <div><div class="lbl">Họ và tên</div><div class="inp fill">Nguyễn Văn A</div></div>
+     <div><div class="lbl">Số điện thoại</div><div class="inp fill">09xx xxx xxx</div></div>
+     <div style="grid-column:1/3"><div class="lbl">Địa chỉ</div><div class="inp">Số nhà, đường · Phường/Xã · Tỉnh/TP (tự gợi ý)</div></div>
+    </div>
+    <div class="lbl" style="margin-top:14px">Hình thức giao</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+     ${[['Giao nhanh 2h','Nội thành HN/HCM · đặt trước 17:00','Miễn phí',1],['Giao tiêu chuẩn','Toàn quốc · 1–3 ngày','Miễn phí',0]].map(([a,b,c,on])=>`<div class="fc g10" style="border:1.5px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand-1)':'#fff'};border-radius:12px;padding:12px"><span class="radio ${on?'on':''}"></span><div class="fl"><div class="b sm">${a}</div><div class="xs mute">${b}</div></div><b class="sm" style="color:var(--green)">${c}</b></div>`).join('')}
+    </div>
+    <div class="fc jb rel" style="margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)">${pin(3)}<div><div class="b sm">Xuất hoá đơn VAT công ty</div><div class="xs mute">Nhập MST → tự điền tên & địa chỉ công ty</div></div><span class="tog off"></span></div>
+   </div>
+   <div class="box rel" style="padding:18px">${pin(4)}
+    <b style="font-size:17px">Phương thức thanh toán</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+     ${[['qr','Chuyển khoản VietQR','Tài khoản công ty · tự xác nhận trong 10 giây',1],['truck','Thanh toán khi nhận (COD)','Kiểm tra hàng trước khi trả tiền'],['card','Thẻ ATM / Visa / Master / ví MoMo','Cổng thanh toán bảo mật'],['tag','Trả góp 0% qua thẻ tín dụng','3 – 6 – 12 tháng']].map(([ic,a,b,on])=>`<div class="fc g10" style="border:1.5px solid ${on?'var(--brand)':'var(--line)'};background:${on?'var(--brand-1)':'#fff'};border-radius:12px;padding:12px"><span class="radio ${on?'on':''}"></span>${I(ic,'color:var(--brand)')}<div class="fl"><div class="b sm">${a}</div><div class="xs mute">${b}</div></div></div>`).join('')}
+    </div>
+   </div>
+  </div>
+  <div style="width:380px;flex:none" class="col g16">
+   <div class="box rel" style="padding:18px">${pin(5)}
+    <b style="font-size:17px">Tóm tắt đơn hàng</b>
+    <div class="f g8" style="margin:14px 0"><div class="inp fl" style="height:40px">${I('tag','width:16px;height:16px')} Mã giảm giá</div><span class="btn o">Áp dụng</span></div>
+    <div class="f g6 wrapf" style="margin-bottom:12px"><span class="chip ${d.coupon?'on':''}" style="height:28px;font-size:12px">ADXMAS · -100k</span></div>
+    ${[['Tổng giá niêm yết',vnd(d.t.list)],['Giảm giá sản phẩm','-'+vnd(d.t.list-d.t.sub)],...(d.t.combo?[['Ưu đãi combo 5%','-'+vnd(d.t.combo)]]:[]),...(d.t.cp?[['Mã ADXMAS','-'+vnd(d.t.cp)]]:[]),['Phí giao hàng','Miễn phí']].map(([a,b])=>`<div class="fc jb sm" style="padding:6px 0"><span class="mute">${a}</span><b style="${b.startsWith('-')?'color:var(--green)':''}">${b}</b></div>`).join('')}
+    <div class="hr" style="margin:10px 0"></div>
+    <div class="fc jb"><b>Tổng thanh toán</b><span class="price" style="font-size:26px">${vnd(d.t.total)}</span></div>
+    <div class="xs mute" style="text-align:right">Đã gồm VAT · tích luỹ +${Math.floor(d.t.total/10000)} điểm</div>
+    <span class="btn p lg w" style="margin-top:14px">ĐẶT HÀNG</span>
+    <div class="xs mute" style="text-align:center;margin-top:10px">Không cần tài khoản · có thể tạo tài khoản sau khi đặt</div>
+   </div>
+   <div class="box" style="padding:14px 16px">${[['shield','Hàng chính hãng, hoàn tiền nếu phát hiện giả'],['refresh','Đổi trả 15 ngày'],['phone','Hỗ trợ 8:00–21:00: 0972.590.455']].map(([i,t])=>`<div class="fc g10 sm" style="padding:5px 0">${I(i,'width:16px;height:16px;color:var(--brand)')}${t}</div>`).join('')}</div>
+  </div>
+ </div>
+</div>`;
+
+S.builder=(bd={monitor:'g244',mouse:'g502',speaker:'mr4',hub:'hub',cable:'hd140',software:'kas'})=>{const bs=Object.values(bd).reduce((a,k)=>a+PR[k].p,0),bn=Object.keys(bd).length,bo=bn>=3?Math.round(bs*.05/1000)*1000:0,fit=bd.hub=='hub'&&bd.monitor=='g244';const rows=[['monitor','Màn hình',bd.monitor],['mouse','Chuột',bd.mouse],['keyboard','Bàn phím',bd.keyboard],['speaker','Loa',bd.speaker],['headphone','Tai nghe',bd.headphone],['hub','Hub / Docking',bd.hub],['cable','Cáp kết nối',bd.cable],['router','Router Wi-Fi',bd.router],['ssd','SSD nâng cấp',bd.ssd],['software','Phần mềm bảo mật',bd.software]];
+return `
+${header({nonav:1})}
+<div class="wrap" style="background:var(--bg)">
+ <div class="fc jb">
+  <div><div class="crumb">Trang chủ ${I('chev')} <b style="color:var(--ink)">Build góc làm việc</b></div><h1 style="font-size:28px;margin:8px 0 4px;letter-spacing:-.6px">Build góc làm việc của bạn</h1><div class="mute sm">Chọn từng món — hệ thống kiểm tra tương thích cổng kết nối và gợi ý phụ kiện còn thiếu.</div></div>
+  <div class="seg rel">${pin(1)}<div class="on">Góc làm việc</div><div>Build PC <span class="badge y" style="font-size:10px">Giai đoạn 2</span></div></div>
+ </div>
+ <div class="f g20" style="margin-top:18px">
+  <div class="fl box" style="padding:6px 18px 12px">
+   <div class="fc g8" style="padding:12px 0;border-bottom:1px solid var(--line)">${['Cấu hình 1','Cấu hình 2','+ Thêm'].map((x,i)=>`<span class="chip ${i==0?'on':''}">${x}</span>`).join('')}<span class="fc g6 sm mute" style="margin-left:auto">Mẫu nhanh: ${['Văn phòng','Gaming FHD','Làm nhạc tại gia'].map(x=>`<span class="chip" style="height:28px">${x}</span>`).join('')}</span></div>
+   ${rows.map(([ic,t,k],i)=>{const p=k&&PR[k];return `<div class="fc g12 ${i==5||i==2?'rel':''}" style="padding:11px 0;border-bottom:1px solid var(--line)">${i==2?pin(2):''}${i==5?pin(3):''}
+    <span style="width:22px;color:var(--mute);font-weight:700" class="sm">${i+1}</span>
+    <div class="fc g8" style="width:170px">${I(ic,'color:var(--brand)')}<b class="sm">${t}</b></div>
+    ${p?`${ph(p,'','width:50px;height:50px')}<div class="fl"><div class="sm b">${p.n}</div><div class="xs mute">${p.s.join(' · ')}</div>${i==5&&fit?`<div class="xs fc g6" style="color:var(--green);margin-top:3px">${I('check','width:13px;height:13px')} Tương thích: xuất HDMI 4K60 → MSI 244F (FHD 200Hz) chạy tối đa 60Hz qua hub</div><div class="xs fc g6" style="color:#B45309;margin-top:2px">${I('alert','width:13px;height:13px')} <span>Muốn 200Hz: cắm trực tiếp cáp DisplayPort — <u>thêm cáp DP Ugreen (189.000₫*)</u></span></div>`:''}</div><span class="price" style="width:110px;text-align:right">${vnd(p.p)}</span><span style="color:#94A3B8" data-a="pick" data-v="${ic}">${I('refresh','width:16px;height:16px')}</span><span style="color:#94A3B8" data-a="unpick" data-v="${ic}">${I('trash','width:16px;height:16px')}</span>`
+    :`<div class="fl xs mute">${i==2?'Gợi ý: bàn phím cơ Logitech G413 SE hợp với chuột G502 (cùng hệ G HUB)':'Chưa chọn'}</div><span class="btn sm o" data-a="pick" data-v="${ic}">${I('plus','width:14px;height:14px')} Chọn ${t.toLowerCase()}</span>`}</div>`}).join('')}
+  </div>
+  <div style="width:340px;flex:none" class="col g16">
+   <div class="box rel" style="padding:18px">${pin(4)}
+    <b style="font-size:17px">Tóm tắt cấu hình</b>
+    <div class="sm mute" style="margin:6px 0 12px">${bn} / 10 hạng mục ${bn<3?'· chọn từ 3 món để giảm 5%':''}</div>
+    ${[['Tạm tính',vnd(bs)],['Ưu đãi combo -5%','-'+vnd(bo)]].map(([a,b])=>`<div class="fc jb sm" style="padding:5px 0"><span class="mute">${a}</span><b style="${b.startsWith('-')?'color:var(--green)':''}">${b}</b></div>`).join('')}
+    <div class="hr" style="margin:10px 0"></div>
+    <div class="fc jb"><b>Tổng</b><span class="price" style="font-size:26px">${vnd(bs-bo)}</span></div>
+    <div class="xs" style="color:var(--brand);text-align:right;font-weight:600">Trả góp 0% · ${vnd(Math.round((bs-bo)/6/1000)*1000)}/tháng</div>
+    <span class="btn p lg w" style="margin-top:14px">Thêm tất cả vào giỏ</span>
+    <span class="btn lg o w" style="margin-top:8px">Đặt hàng & nhờ tư vấn</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">${[['download','Báo giá PDF'],['doc','Tải Excel'],['share','Chia sẻ link'],['print','In báo giá']].map(([i,t])=>`<span class="btn sm">${I(i,'width:15px;height:15px')} ${t}</span>`).join('')}</div>
+   </div>
+   <div class="box" style="padding:14px 16px;background:var(--brand-1);border-color:#C9DAF3"><div class="b sm fc g8">${I('building','width:16px;height:16px;color:var(--brand)')} Mua cho văn phòng?</div><div class="xs mute" style="margin-top:4px">Nhân bản cấu hình × số lượng nhân sự, nhận báo giá VAT trong 30 phút.</div></div>
+  </div>
+ </div>
+</div>`};
+
+S.software=()=>`
+${header({})}
+<div class="wrap">
+ <div class="crumb">Trang chủ ${I('chev')} Phần mềm bản quyền ${I('chev')} <b style="color:var(--ink)">Kaspersky Premium</b></div>
+ <div class="f g24" style="margin-top:14px">
+  <div style="width:440px;flex:none">
+   <div style="height:380px;border-radius:18px;background:linear-gradient(140deg,#052e1f,#0f766e);display:grid;place-items:center;color:#fff;position:relative">${I('shield','width:120px;height:120px;stroke-width:1')}<span class="badge" style="position:absolute;left:16px;top:16px;background:var(--lime);color:#0B1F0A">KEY ĐIỆN TỬ · GIAO NGAY</span></div>
+   <div class="box rel" style="padding:14px 16px;margin-top:14px">${pin(4)}<b class="sm">Kích hoạt trong 3 bước</b>
+    ${['Nhận key qua email / SMS ngay sau thanh toán','Tải bộ cài chính hãng từ link trong email','Nhập key → xong. Kẹt? Kỹ thuật viên hỗ trợ từ xa miễn phí'].map((x,i)=>`<div class="fc g10 sm" style="padding:6px 0"><span style="width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex:none">${i+1}</span>${x}</div>`).join('')}</div>
+  </div>
+  <div class="fl">
+   <div class="fc g8"><span class="badge g">Đại lý ủy quyền Kaspersky</span><span class="badge bl">Bảo hành suốt thời hạn key</span></div>
+   <h1 style="font-size:26px;margin:10px 0 6px;letter-spacing:-.5px">Kaspersky Premium — bảo vệ toàn diện</h1>
+   <div class="sm mute">${I('star','width:14px;height:14px;fill:#F59E0B;stroke:#F59E0B;vertical-align:-2px')} <b style="color:var(--ink)">4.8</b> (76) · Đã bán 1.2k key</div>
+   <div class="rel" style="margin-top:16px">${pin(1)}
+    <div class="lbl">Số thiết bị</div><div class="f g8">${['1 thiết bị','3 thiết bị','5 thiết bị','10 thiết bị'].map((x,i)=>`<span class="chip ${i==1?'on':''}" style="height:40px;padding:0 18px">${x}</span>`).join('')}</div>
+    <div class="lbl" style="margin-top:14px">Thời hạn</div><div class="f g8">${['1 năm','2 năm','3 năm'].map((x,i)=>`<span class="chip ${i==0?'on':''}" style="height:40px;padding:0 18px">${x}${i==1?' <span class="badge">-15%</span>':''}</span>`).join('')}</div>
+   </div>
+   <div style="background:var(--red-1);border-radius:16px;padding:16px 18px;margin-top:16px" class="fc jb"><div><div class="fc g10"><span class="price" style="font-size:30px">${vnd(790000)}<sup style="font-size:11px;color:#94a3b8">*</sup></span><span class="old">${vnd(1150000)}</span><span class="badge">-31%</span></div><div class="sm">3 thiết bị · 1 năm · gồm VAT</div></div>
+    <div class="col g8" style="width:280px"><span class="btn p lg w">MUA & NHẬN KEY NGAY</span><span class="btn o w">${I('cart','width:16px;height:16px')} Thêm vào giỏ</span></div></div>
+   <div class="f g12 rel" style="margin-top:16px">${pin(2)}
+    ${[['mail','Giao key tự động','Email + SMS trong 5 phút, 24/7'],['key','Lưu trong tài khoản','Xem lại key, số máy đã kích hoạt'],['bell','Nhắc gia hạn','Trước 30 ngày, giữ giá cũ']].map(([i,a,b])=>`<div class="box fl" style="padding:14px">${I(i,'color:var(--brand);width:22px;height:22px')}<div class="b sm" style="margin-top:6px">${a}</div><div class="xs mute">${b}</div></div>`).join('')}
+   </div>
+   <div class="box rel fc g16" style="margin-top:16px;padding:16px 18px;background:#0F172A;color:#fff;border:0">${pin(3)}
+    ${I('building','width:30px;height:30px;color:var(--lime)')}<div class="fl"><div class="b">Mua cho doanh nghiệp (từ 10 máy)?</div><div class="sm" style="color:#94A3B8">Kaspersky Small Office / Bkav Endpoint — báo giá theo số máy, xuất VAT, triển khai tận nơi.</div></div><span class="btn" style="background:var(--lime);border:0;color:#0B1F0A">Yêu cầu báo giá</span>
+   </div>
+   <div style="margin-top:18px"><b>So sánh các gói</b>
+    <table class="table box" style="margin-top:8px;overflow:hidden"><tr><td></td><td class="b">Standard</td><td class="b" style="color:var(--brand)">Plus</td><td class="b" style="background:var(--brand-1);color:var(--brand)">Premium ✓</td></tr>${[['Diệt virus & chống ransomware','✓','✓','✓'],['VPN không giới hạn','—','✓','✓'],['Quản lý mật khẩu','—','✓','✓'],['Hỗ trợ ưu tiên 24/7','—','—','✓']].map(r=>`<tr>${r.map((c,i)=>`<td style="${i==3?'background:var(--brand-1)':''}">${c}</td>`).join('')}</tr>`).join('')}</table></div>
+  </div>
+ </div>
+</div>`;
+
+S.lookup=()=>`
+${header({nonav:1})}
+<div class="wrap" style="background:var(--bg);padding-bottom:40px">
+ <div style="text-align:center;margin:8px 0 18px"><h1 style="font-size:30px;margin:0;letter-spacing:-.6px">Tra cứu</h1><div class="mute sm" style="margin-top:4px">Một nơi cho đơn hàng, bảo hành và hoá đơn — không cần đăng nhập</div></div>
+ <div class="box rel" style="max-width:820px;margin:0 auto;padding:20px">${pin(1)}
+  <div class="seg" style="width:100%;display:flex"><div class="on fl" style="text-align:center">${I('box','width:15px;height:15px;vertical-align:-3px')} Đơn hàng</div><div class="fl" style="text-align:center">${I('shield','width:15px;height:15px;vertical-align:-3px')} Bảo hành</div><div class="fl" style="text-align:center">${I('doc','width:15px;height:15px;vertical-align:-3px')} Hoá đơn VAT</div></div>
+  <div class="f g10" style="margin-top:14px"><div class="inp fill fl">${I('search','width:16px;height:16px')} AD-261204-0183</div><div class="inp fill" style="width:220px">${I('phone','width:16px;height:16px')} 09xx xxx 456</div><span class="btn br" style="height:44px">Tra cứu</span></div>
+  <div class="xs mute" style="margin-top:8px">Hoặc nhập serial / IMEI sản phẩm · quét QR trên phiếu bảo hành</div>
+ </div>
+ <div class="f g20" style="max-width:1100px;margin:22px auto 0">
+  <div class="box fl rel" style="padding:20px">${pin(2)}
+   <div class="fc jb"><div><div class="xs mute">Đơn hàng</div><b style="font-size:18px">#AD-261204-0183</b></div><span class="badge y" style="font-size:12px">Đang giao</span></div>
+   <div class="f" style="margin:22px 0 8px">${['Đã đặt','Đã xác nhận','Đóng gói','Đang giao','Hoàn tất'].map((s,i)=>`<div class="fl col g6" style="align-items:center;position:relative"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;z-index:1;${i<4?'background:var(--brand);color:#fff':'background:#E2E8F0;color:#94A3B8'}">${i<3?I('check','width:14px;height:14px'):I(i==3?'truck':'home','width:15px;height:15px')}</span>${i<4?`<span style="position:absolute;top:14px;left:50%;width:100%;height:2px;background:${i<3?'var(--brand)':'#E2E8F0'}"></span>`:''}<span class="xs ${i<4?'b':'mute'}">${s}</span><span class="xs mute">${['04/12 09:12','04/12 09:30','04/12 14:05','05/12 08:40',''][i]}</span></div>`).join('')}</div>
+   <div class="sm" style="background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:10px">Shipper <b>Trần B</b> · 09xx xxx 120 · dự kiến giao <b>trước 11:00 hôm nay</b></div>
+   ${['mr4','hub'].map(k=>`<div class="fc g12" style="padding:10px 0;border-bottom:1px solid var(--line)">${ph(PR[k],'','width:46px;height:46px')}<div class="fl sm">${PR[k].n}</div><b class="sm">${vnd(PR[k].p)}</b></div>`).join('')}
+  </div>
+  <div class="box rel" style="width:400px;padding:20px">${pin(3)}
+   <div class="xs mute">Kết quả bảo hành · Serial EDF2311A0098</div>
+   <div class="fc g12" style="margin:10px 0">${ph('speaker','','width:56px;height:56px')}<div><b class="sm">Edifier MR4 MKII</b><div class="xs mute">Mua 04/12/2026 · Showroom HN</div></div></div>
+   <div style="border-radius:12px;background:#ECFDF5;padding:12px;color:#166534" class="sm"><b>Còn bảo hành · 363 ngày</b><div class="bar" style="background:#BBF7D0;margin-top:8px"><i style="width:99%;background:#16A34A"></i></div><div class="xs" style="margin-top:6px">Hết hạn 04/12/2027 · có thể mở rộng +12 tháng</div></div>
+   <span class="btn br w" style="margin-top:14px">Tạo yêu cầu bảo hành online</span>
+   <div class="xs mute" style="margin-top:8px;text-align:center">Chọn: mang tới showroom · gửi qua bưu điện · kỹ thuật tới tận nơi</div>
+  </div>
+ </div>
+</div>`;
+
+S.showroom=()=>`
+${header({nonav:1})}
+<div class="wrap">
+ <h1 style="font-size:28px;margin:4px 0 4px;letter-spacing:-.6px">Liên hệ & Showroom</h1><div class="mute sm">Một số hotline cho mỗi nhu cầu — không còn 6 số rải rác</div>
+ <div class="f g16 rel" style="margin-top:18px">${pin(1)}
+  ${[['cart','Mua hàng','0972.590.455','8:00 – 21:00 · Zalo cùng số'],['building','Doanh nghiệp & VAT','024.6292.4186','Báo giá trong 30 phút'],['shield','Bảo hành','0397.891.646','Zalo · 8:00 – 18:00'],['chat','Chat trực tuyến','Zalo · Messenger','Phản hồi trung bình 2 phút']].map(([i,a,b,c])=>`<div class="box fl" style="padding:16px">${I(i,'color:var(--brand);width:24px;height:24px')}<div class="sm mute" style="margin-top:8px">${a}</div><div class="b" style="font-size:18px">${b}</div><div class="xs mute">${c}</div></div>`).join('')}
+ </div>
+ <div class="f g20" style="margin-top:20px">
+  ${[['Showroom Hà Nội','Lô BT4-7 + BT4-10, KĐG Tứ Hiệp – Ngũ Hiệp, Thanh Trì, Hà Nội','024.3200.7957'],['Showroom TP. Hồ Chí Minh','266/82/18 Tô Hiến Thành, P. Hòa Hưng, TP.HCM','0903.793.307']].map(([a,b,c],j)=>`<div class="box fl rel">${j==0?pin(2):''}
+   <div style="height:220px;background:repeating-linear-gradient(45deg,#E8EEF6,#E8EEF6 14px,#F1F5FA 14px,#F1F5FA 28px);display:grid;place-items:center;position:relative"><span style="width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);display:grid;place-items:center"><i style="width:14px;height:14px;border-radius:50%;background:#fff"></i></span><span class="badge dk" style="position:absolute;left:12px;top:12px">Bản đồ Google (tải khi bấm)</span></div>
+   <div style="padding:16px 18px"><div class="fc jb"><b style="font-size:18px">${a}</b><span class="badge g">Đang mở cửa</span></div><div class="sm mute" style="margin:6px 0">${b}</div><div class="sm fc g8">${I('clock','width:15px;height:15px')} 8:00 – 21:00 hằng ngày · Có chỗ đỗ ô tô · Trung tâm bảo hành tại chỗ</div><div class="f g8" style="margin-top:12px"><span class="btn br">${I('pin','width:15px;height:15px')} Chỉ đường</span><span class="btn">${I('phone','width:15px;height:15px')} ${c}</span><span class="btn">${I('eye','width:15px;height:15px')} Ảnh showroom</span></div></div></div>`).join('')}
+ </div>
+ <div class="box rel" style="margin-top:20px;padding:18px;display:flex;gap:20px">${pin(3)}
+  <div style="width:300px"><b style="font-size:17px">Gửi yêu cầu</b><div class="sm mute" style="margin-top:4px">Báo giá dự án, hợp tác đại lý, góp ý dịch vụ. Chúng tôi phản hồi trong giờ làm việc.</div></div>
+  <div class="fl" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="inp">Họ tên</div><div class="inp">Số điện thoại</div><div class="inp">Chủ đề ▾</div><div class="inp" style="grid-column:1/3;height:44px">Nội dung</div><span class="btn p" style="height:44px">Gửi yêu cầu</span></div>
+ </div>
+</div>
+${footer()}`;
+
+S.news=()=>`
+${header({nonav:1})}
+<div class="wrap">
+ <h1 style="font-size:28px;margin:4px 0 12px;letter-spacing:-.6px">Hướng dẫn & Tin công nghệ</h1>
+ <div class="f g8 rel" style="margin-bottom:18px">${pin(1)}${['Tất cả','Hướng dẫn chọn mua','So sánh','Mẹo sử dụng','Bản quyền & bảo mật','Khuyến mãi','Tin hãng'].map((x,i)=>`<span class="chip ${i==0?'on':''}">${x}</span>`).join('')}</div>
+ <div class="f g20">
+  <div class="fl">
+   <div class="f g16">
+    <div style="flex:1.4" class="col g10">${ph('hub','','height:300px;background:linear-gradient(135deg,#DBEAFE,#EFF6FF);color:var(--brand)')}<span class="badge bl" style="align-self:flex-start">Hướng dẫn chọn mua</span><div class="xb" style="font-size:22px;line-height:1.3">Chọn hub Type-C cho MacBook 2026: 5 lỗi khiến màn hình ngoài chỉ chạy 30Hz</div><div class="sm mute">8 phút đọc · 03/12/2026</div></div>
+    <div class="fl col g12">${['Edifier MR4 vs MR5: góc làm nhạc tại gia nên chọn loa nào?','Wi-Fi chập chờn? Đặt router TP-Link đúng chỗ trong nhà ống','Kích hoạt Kaspersky Premium trong 3 bước','SSD SATA hay NVMe cho laptop cũ?'].map((t,i)=>`<div class="fc g12">${ph(['speaker','router','software','ssd'][i],'','width:110px;height:76px;flex:none')}<div><div class="b sm" style="line-height:1.4">${t}</div><div class="xs mute">${i+3} phút đọc</div></div></div>`).join('')}</div>
+   </div>
+  </div>
+  <div class="rel" style="width:320px;flex:none">${pin(2)}<div class="box" style="padding:16px"><b>Sản phẩm được nhắc tới</b>${['hub','mr4','c7'].map(k=>`<div class="fc g10" style="padding:10px 0;border-bottom:1px solid var(--line)">${ph(PR[k],'','width:48px;height:48px')}<div class="fl"><div class="sm b" style="line-height:1.3">${PR[k].n.slice(0,34)}…</div><span class="price sm">${vnd(PR[k].p)}</span></div><span class="addc">${I('cart')}</span></div>`).join('')}</div></div>
+ </div>
+</div>`;
+
+S.account=()=>`
+${header({nonav:1})}
+<div class="wrap" style="background:var(--bg)">
+ <div class="f g20">
+  <div class="box" style="width:250px;padding:12px;flex:none">
+   <div class="fc g10" style="padding:8px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:8px"><span style="width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800">NA</span><div><b class="sm">Nguyễn Văn A</b><div class="xs mute">Thành viên Bạc</div></div></div>
+   ${[['home','Tổng quan',1],['box','Đơn hàng của tôi'],['key','Key bản quyền'],['shield','Bảo hành của tôi'],['heart','Yêu thích'],['award','Điểm thưởng'],['pin','Sổ địa chỉ'],['building','Thông tin xuất VAT'],['user','Tài khoản & bảo mật']].map(([i,t,on])=>`<div class="fc g10 sm" style="padding:9px 10px;border-radius:10px;${on?'background:var(--brand-1);color:var(--brand);font-weight:700':''}">${I(i,'width:17px;height:17px')}${t}</div>`).join('')}
+  </div>
+  <div class="fl col g16">
+   <div class="f g16">
+    <div class="fl rel" style="border-radius:16px;padding:20px;color:#fff;background:linear-gradient(135deg,#475569,#94A3B8)">${pin(1)}<div class="sm" style="opacity:.85">Hạng thành viên</div><div class="xb" style="font-size:26px">Bạc · 1.240 điểm</div><div class="bar" style="background:rgba(255,255,255,.3);margin:12px 0 6px"><i style="width:62%;background:#fff"></i></div><div class="xs" style="opacity:.9">Còn 760 điểm (≈ 7,6 triệu chi tiêu) để lên hạng Vàng: giảm thêm 3% & giao 2h miễn phí mọi đơn</div></div>
+    <div class="box" style="width:280px;padding:18px"><div class="sm mute">Đổi điểm</div><div class="b" style="font-size:18px;margin:4px 0">1.000 điểm = 100.000₫</div><span class="btn br sm">Đổi voucher</span></div>
+   </div>
+   <div class="box rel" style="padding:18px">${pin(2)}<div class="fc jb"><b style="font-size:17px">Key bản quyền của tôi</b><span class="seeall">Tất cả ${I('chev','width:14px;height:14px')}</span></div>
+    ${[['Kaspersky Premium · 3 thiết bị','KPR-••••-••••-7F2Q','2/3 máy đã kích hoạt','Hết hạn 04/12/2027','g'],['Bkav Pro AI · 1 máy','BKV-••••-••••-91AD','1/1 máy','Còn 21 ngày','y']].map(([a,b,c,d,s])=>`<div class="fc g12" style="padding:12px 0;border-bottom:1px solid var(--line)">${ph(a[0]=='K'?'kas':'bkav','','width:46px;height:46px')}<div class="fl"><div class="b sm">${a}</div><div class="xs mute" style="font-family:ui-monospace,monospace">${b} · <span style="color:var(--brand)">Hiện key</span> · ${c}</div></div><span class="badge ${s}">${d}</span>${s=='y'?'<span class="btn sm p">Gia hạn giữ giá</span>':'<span class="btn sm">Tải bộ cài</span>'}</div>`).join('')}
+   </div>
+   <div class="box rel" style="padding:18px">${pin(3)}<div class="fc jb"><b style="font-size:17px">Đơn hàng gần đây</b><div class="seg">${['Tất cả','Đang xử lý','Đang giao','Hoàn tất','Đã huỷ'].map((x,i)=>`<div class="${i==0?'on':''}">${x}</div>`).join('')}</div></div>
+    ${[['#AD-261204-0183','04/12/2026','Đang giao','y',4345000],['#AD-261018-0042','18/10/2026','Hoàn tất','g',1150000]].map(([a,b,c,s,v])=>`<div class="fc g12" style="padding:12px 0;border-bottom:1px solid var(--line)"><b class="sm" style="width:160px">${a}</b><span class="sm mute" style="width:110px">${b}</span><span class="badge ${s}">${c}</span><span class="fl"></span><b class="sm">${vnd(v)}</b><span class="btn sm">${s=='g'?'Mua lại':'Theo dõi'}</span>${s=='g'?'<span class="btn sm">Đánh giá +50đ</span>':''}</div>`).join('')}
+   </div>
+  </div>
+ </div>
+</div>`;
+
+/* =========================================================
+   Mobile screens
+   ========================================================= */
+const sbar=(dark)=>`<div class="sb" style="${dark?'background:var(--brand-d);color:#fff':''}"><span>9:41</span><span>●●● 5G ▮</span></div>`;
+const tabbar=(on=0)=>`<div class="tabbar">${[['home','Trang chủ'],['grid','Danh mục'],['box','Tra cứu'],['cart','Giỏ hàng'],['user','Tài khoản']].map(([i,t],j)=>`<div class="${j==on?'on':''}">${I(i,'width:22px;height:22px')}${j==3?'<span class="cnt" style="top:-4px;right:2px">2</span>':''}${t}</div>`).join('')}</div>`;
+const M={};
+M.home=()=>`<div style="height:844px;position:relative;overflow:hidden;background:var(--bg)">
+ ${sbar(1)}
+ <div class="mh rel">${pin(1)}<div class="fc jb" style="margin-bottom:10px"><div class="logo" style="color:#fff;font-size:18px"><i style="width:32px;height:32px;font-size:13px;background:#fff;color:var(--brand-d)">AD</i>ADComputer</div><div class="fc g12">${I('bell','width:22px;height:22px')}${I('chat','width:22px;height:22px')}</div></div><div class="ms">${I('search','width:16px;height:16px')} Tìm sản phẩm, key bản quyền…${I('cam2','width:16px;height:16px;margin-left:auto')}</div></div>
+ <div style="padding:12px 14px 0"><div style="height:150px;border-radius:16px;background:linear-gradient(120deg,#071A3A,#0B4DA2);color:#fff;padding:16px;position:relative"><span class="badge" style="background:var(--lime);color:#0B1F0A">TUẦN LỄ UGREEN</span><div class="xb" style="font-size:21px;line-height:1.15;margin-top:8px">Sạc, Hub & Cáp<br>giảm đến <span style="color:#FFD43B">40%</span></div><span class="btn p sm" style="margin-top:10px">Mua ngay</span>${ph('hub','','position:absolute;right:14px;top:22px;width:100px;height:100px;background:rgba(255,255,255,.12);color:#fff')}</div></div>
+ <div class="rel" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:14px">${pin(2)}${[['cable','Sạc & cáp'],['hub','Hub'],['speaker','Loa'],['headphone','Tai nghe'],['mouse','Chuột, phím'],['monitor','Màn hình'],['ssd','SSD'],['router','Mạng'],['software','Bản quyền'],['tools','Build setup']].map(([i,t])=>`<div class="col g4" style="align-items:center;text-align:center;font-size:10.5px;font-weight:600">${ph(i,'','width:50px;height:50px;border-radius:14px;background:#fff;color:var(--brand)')}${t}</div>`).join('')}</div>
+ <div class="rel" style="margin:0 14px;background:linear-gradient(90deg,#E3262E,#F25B2A);border-radius:16px;padding:12px 0 12px">${pin(3)}<div class="fc jb" style="color:#fff;padding:0 12px 10px"><b class="fc g6">${I('bolt','width:18px;height:18px;fill:#FFD43B;stroke:#FFD43B')} FLASH SALE</b><span class="xs">Kết thúc <b style="background:#0F172A;border-radius:5px;padding:2px 5px">02:14:36</b></span></div>
+  <div class="hs" style="padding:0 12px">${['hd140','hub','w800'].map(k=>`<div style="width:132px;flex:none">${card(k,{sm:1,nospec:1})}</div>`).join('')}</div></div>
+ <div style="padding:16px 14px 0"><div class="fc jb" style="margin-bottom:10px"><b style="font-size:16px">Gợi ý cho bạn</b><span class="seeall xs">Xem thêm</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${['mr4','g502'].map(k=>card(k,{sm:1})).join('')}</div></div>
+ ${tabbar(0)}
+</div>`;
+M.menu=()=>`<div style="height:844px;position:relative;overflow:hidden">
+ ${sbar()}
+ <div class="fc g10" style="padding:6px 14px 10px;border-bottom:1px solid var(--line)"><b style="font-size:18px">Danh mục</b><div class="ms fl" style="background:var(--bg)">${I('search','width:16px;height:16px')} Tìm trong danh mục</div></div>
+ <div class="f rel" style="height:700px">${pin(1)}
+  <div style="width:100px;background:var(--bg);flex:none">${CATS.slice(0,11).map(([i,t],j)=>`<div class="col g4" style="align-items:center;text-align:center;padding:10px 6px;font-size:10.5px;font-weight:600;${j==0?'background:#fff;color:var(--brand);border-left:3px solid var(--brand)':'color:var(--ink2)'}">${I(i,'width:22px;height:22px')}${t}</div>`).join('')}</div>
+  <div class="fl" style="padding:12px">
+   <div style="height:80px;border-radius:12px;background:var(--brand-1);padding:12px;margin-bottom:12px"><div class="xs mute">Ưu đãi danh mục</div><b class="sm">Ugreen giảm đến 40%</b></div>
+   ${[['Theo loại',['Củ sạc GaN','Sạc dự phòng','Cáp USB-C','Cáp HDMI','Cáp mạng','Audio quang']],['Thương hiệu',['Ugreen','Baseus','Anker','Jasoz','Orico','Kingston']]].map(([h,l])=>`<div class="b sm" style="margin:6px 0 10px">${h}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">${l.map(x=>`<div class="col g4" style="align-items:center;font-size:10.5px;text-align:center">${ph(h=='Theo loại'?'cable':'tag','','width:56px;height:56px')}${x}</div>`).join('')}</div>`).join('')}
+  </div>
+ </div>
+ ${tabbar(1)}
+</div>`;
+M.listing=()=>`<div style="height:844px;position:relative;overflow:hidden;background:var(--bg)">
+ ${sbar()}
+ <div style="background:#fff;padding:4px 14px 10px"><div class="fc g10">${I('chevl','width:22px;height:22px')}<b style="font-size:17px">Loa & Âm thanh</b><span class="xs mute">57</span><span style="margin-left:auto">${I('search')}</span></div>
+  <div class="fc g6 rel" style="margin-top:10px;overflow:hidden">${pin(1)}<span class="chip" style="height:32px;border-color:var(--ink)">${I('filter','width:14px;height:14px')} Lọc (3)</span><span class="chip">${I('sort','width:14px;height:14px')} Nổi bật</span><span class="chip on">Edifier</span><span class="chip">Sẵn hàng</span></div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px">${['mr4','mr5','w800','hd140'].map(k=>card(k,{sm:1})).join('')}</div>
+ <div class="overlay" style="z-index:7"></div>
+ <div class="sheet rel" style="height:560px">${pin(2)}<div class="grab"></div>
+  <div class="fc jb" style="margin-bottom:12px"><b style="font-size:17px">Bộ lọc</b><span class="xs" style="color:var(--brand);font-weight:600">Đặt lại</span></div>
+  <div class="b sm" style="margin-bottom:8px">Thương hiệu</div><div class="f g6 wrapf">${['Edifier','Ugreen','Logitech','Microlab','JBL'].map((x,i)=>`<span class="chip ${i==0?'on':''}">${x}</span>`).join('')}</div>
+  <div class="b sm" style="margin:16px 0 8px">Khoảng giá</div><div class="f g6 wrapf">${['< 1tr','1 – 3tr','3 – 5tr','> 5tr'].map((x,i)=>`<span class="chip ${i==2?'on':''}">${x}</span>`).join('')}</div>
+  <div style="height:4px;border-radius:9px;background:#E2E8F0;margin:18px 6px;position:relative"><i style="position:absolute;left:30%;right:40%;height:100%;background:var(--brand)"></i><i style="position:absolute;left:28%;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--brand)"></i><i style="position:absolute;right:38%;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--brand)"></i></div>
+  <div class="b sm" style="margin:10px 0 8px">Kết nối</div><div class="f g6 wrapf">${['Bluetooth','Optical','USB/DAC','AUX'].map((x,i)=>`<span class="chip ${i==0?'on':''}">${x}</span>`).join('')}</div>
+  <div class="fc jb" style="margin:16px 0;padding:12px;border-radius:12px;background:var(--bg)"><span class="sm b">Chỉ hiện sẵn hàng</span><span class="tog"></span></div>
+  <span class="btn br lg w">Xem 8 kết quả</span>
+ </div>
+</div>`;
+M.pdp=()=>{const p=PR.mr4;return `<div style="height:844px;position:relative;overflow:hidden">
+ ${sbar()}
+ <div class="fc jb" style="padding:4px 14px 8px">${I('chevl','width:22px;height:22px')}<div class="fc g16">${I('share')}${I('heart')}${I('cart')}</div></div>
+ <div class="rel">${pin(1)}${ph('speaker','1 / 6','height:330px;border-radius:0')}</div>
+ <div style="padding:14px">
+  <div class="fc g6"><span class="badge">-24%</span><span class="badge dk">Bán chạy</span></div>
+  <div class="b" style="font-size:17px;line-height:1.35;margin:8px 0 4px">${p.n}</div>
+  <div class="xs mute">${I('star','width:12px;height:12px;fill:#F59E0B;stroke:#F59E0B;vertical-align:-1px')} 4.8 (126) · Đã bán 430</div>
+  <div class="fc g8" style="margin:10px 0 4px"><span class="price" style="font-size:24px">${vnd(p.p)}</span><span class="old">${vnd(p.o)}</span></div>
+  <div class="xs" style="color:var(--brand);font-weight:600">Trả góp 0% · ${vnd(582000)}/tháng</div>
+  <div class="box rel" style="padding:12px;margin-top:12px">${pin(2)}<div class="fc jb sm"><b class="fc g6">${I('gift','width:16px;height:16px;color:var(--red)')} 3 ưu đãi đi kèm</b>${I('chevd','width:16px;height:16px')}</div><div class="xs mute" style="margin-top:4px">Tặng cáp RCA Ugreen · -5% mua kèm tai nghe…</div></div>
+  <div class="box" style="padding:12px;margin-top:10px"><div class="fc jb sm"><span class="fc g6">${I('store','width:16px;height:16px')} Còn hàng HN (8) · HCM (2)</span>${I('chev','width:16px;height:16px')}</div></div>
+  <div class="f g6" style="margin-top:12px">${['Mô tả','Thông số','Đánh giá','Hỏi đáp'].map((x,i)=>`<span class="chip ${i==0?'on':''}">${x}</span>`).join('')}</div>
+ </div>
+ <div class="rel" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px 28px;display:flex;gap:8px;z-index:7">${pin(3)}
+  <span class="btn" style="width:52px;padding:0;height:50px;flex:none">${I('chat')}</span>
+  <span class="btn o fl" style="height:50px">${I('cart')} Thêm giỏ</span>
+  <span class="btn p fl col" style="height:50px;line-height:1.1;gap:0">MUA NGAY<span style="font-size:10px;font-weight:500">Giao 2h</span></span>
+ </div>
+</div>`};
+M.checkout=()=>`<div style="height:844px;position:relative;overflow:hidden;background:var(--bg)">
+ ${sbar()}
+ <div class="fc g10" style="padding:4px 14px 10px;background:#fff">${I('chevl','width:22px;height:22px')}<b style="font-size:17px">Thanh toán</b></div>
+ <div style="padding:12px 14px" class="col g10">
+  <div class="box rel" style="padding:12px">${pin(1)}<div class="fc jb"><b class="sm">${I('pin','width:15px;height:15px;vertical-align:-3px;color:var(--brand)')} Nguyễn Văn A · 09xx xxx 456</b>${I('chev','width:16px;height:16px')}</div><div class="xs mute" style="margin-top:4px;padding-left:20px">Số 12, ngõ 34 Ngọc Hồi, Thanh Trì, Hà Nội</div></div>
+  <div class="box" style="padding:12px">${['mr4','hub'].map(k=>`<div class="fc g10" style="padding:6px 0">${ph(PR[k],'','width:46px;height:46px')}<div class="fl xs b" style="line-height:1.35">${PR[k].n}</div><span class="price sm">${vnd(PR[k].p)}</span></div>`).join('')}</div>
+  <div class="box" style="padding:12px"><b class="sm">Giao hàng</b><div class="fc g8 sm" style="margin-top:8px;padding:10px;border-radius:10px;border:1.5px solid var(--brand);background:var(--brand-1)"><span class="radio on"></span><span class="fl"><b>Giao nhanh 2h</b> · nhận trước 11:30</span><b style="color:var(--green)">0₫</b></div></div>
+  <div class="box rel" style="padding:12px">${pin(2)}<b class="sm">Thanh toán</b>${[['qr','VietQR · tự xác nhận',1],['truck','COD'],['card','Thẻ / MoMo / Apple Pay']].map(([i,t,on])=>`<div class="fc g8 sm" style="padding:8px 0"><span class="radio ${on?'on':''}"></span>${I(i,'width:16px;height:16px;color:var(--brand)')}${t}</div>`).join('')}</div>
+  <div class="box fc jb" style="padding:12px"><span class="sm">Xuất hoá đơn VAT</span><span class="tog off"></span></div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px 28px" class="fc g12"><div class="fl"><div class="xs mute">Tổng thanh toán</div><div class="price" style="font-size:20px">${vnd(4345000)}</div></div><span class="btn p lg" style="padding:0 30px">ĐẶT HÀNG</span></div>
+</div>`;
+
+/* =========================================================
+   Overview / design system / before–after
+   ========================================================= */
+/* =========================================================
+   Web demo: điều hướng, giỏ hàng và thanh toán mô phỏng.
+   ========================================================= */
+const DM=(()=>{
+const $=i=>document.getElementById(i), E=$('demo'), SC=$('dscr'), ST=$('dstage');
+const fold=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const off=p=>p.o?Math.round((1-p.p/p.o)*100):0;
+const BASE=Object.keys(PR);
+const fresh=()=>({r:'home',v:null,hist:[],cart:[],cmp:[],coupon:false,combo:[],f:{},order:null,qty:1,sw:[3,1],lk:null,build:{monitor:'g244',mouse:'g502',speaker:'mr4',hub:'hub',cable:'hd140',software:'kas'},sheet:false});
+/* giỏ hàng, đơn thử, so sánh và bộ build được nhớ trên trình duyệt; không lưu tên, SĐT, địa chỉ */
+const KEEP=['cart','cmp','coupon','combo','order','build'],SK='adcomputer-demo';
+const save=()=>{try{localStorage.setItem(SK,JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,st[k]]))))}catch{}};
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(SK)||'{}');KEEP.forEach(k=>{if(k in d)st[k]=d[k]});
+ const used=[...st.cart,...st.combo,...((st.order||{}).items||[])].map(c=>c[0]).concat(st.cmp,Object.values(st.build));
+ used.forEach(k=>{const m=/^sw_(1|3|5|10)_([123])$/.exec(k);if(m){st.sw=[+m[1],+m[2]];swKey()}});
+ if(used.some(k=>!PR[k]))st=fresh()}catch{st=fresh()}st.sw=[3,1]};
+/* mỗi màn hình có URL riêng (#/pdp/mr4, #/list/cat=2) để nút Back và chia sẻ link hoạt động */
+const url=()=>'#/'+st.r+(st.v==null?'':'/'+(typeof st.v=='string'?st.v:new URLSearchParams(st.v)));
+const push=()=>history.pushState({n:((history.state||{}).n||0)+1,f:st.f},'',url());
+const fromUrl=()=>{const [,r='home',...rest]=location.hash.split('/'),v=rest.join('/'),has=o=>Object.hasOwn(o,r);let V=null,ok=has(PG)||has(S)||has(MP);
+ if(r=='pdp'){V=v;ok=Object.hasOwn(PR,v)}
+ if(r=='list'){const q=new URLSearchParams(v);V=q.has('cat')?{cat:+q.get('cat')}:q.has('q')?{q:q.get('q')}:q.has('sale')?{sale:1}:{};if(V.cat!=null&&!CATS[V.cat])ok=false}
+ if(r=='done'&&!st.order)ok=false;
+ st.r=ok?r:'home';st.v=ok?V:null;st.f=(history.state||{}).f||{};st.qty=1;st.sheet=false;tourEnd();close();draw(true)};
+let st=fresh(), dev='d', tour=-1, auto=null;
+
+/* ---------- tiện ích ---------- */
+let tt;const toast=m=>{$('dtoast').textContent=m;$('dtoast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('dtoast').classList.remove('on'),2200)};
+const modal=h=>{$('dmodal').innerHTML=`<div>${h}<span class="btn w" data-a="close" style="margin-top:14px">Đóng</span></div>`;$('dmodal').classList.add('on')};
+const close=()=>$('dmodal').classList.remove('on');
+const count=()=>st.cart.reduce((a,c)=>a+c[1],0);
+const totals=()=>{const list=st.cart.reduce((a,[k,q])=>a+(PR[k].o||PR[k].p)*q,0),sub=st.cart.reduce((a,[k,q])=>a+PR[k].p*q,0);
+ const full=st.combo.length&&st.combo.every(([k,q])=>(st.cart.find(c=>c[0]==k)||[0,0])[1]>=q);
+ const combo=full?Math.round(st.combo.reduce((a,[k,q])=>a+PR[k].p*q,0)*.05/1000)*1000:0;
+ const cp=st.coupon?Math.min(100000,sub-combo):0;return{list,sub,combo,cp,total:sub-combo-cp}};
+const add=(k,q=1)=>{const c=st.cart.find(c=>c[0]==k);c?c[1]+=q:st.cart.push([k,q])};
+const setQ=(k,d)=>{const c=st.cart.find(c=>c[0]==k);if(!c)return;c[1]+=d;if(c[1]<1)st.cart=st.cart.filter(x=>x!=c)};
+const go=(r,v=null)=>{st.r=r;st.v=v;st.f={};push();st.qty=1;st.sheet=false;close();draw(true)};
+const list=(v,f={})=>{st.r='list';st.v=v;st.f=f;push();st.sheet=false;close();draw(true)};
+const back=()=>(history.state||{}).n?history.back():go('home');
+
+/* ---------- dữ liệu danh sách ---------- */
+const CI=[['cable'],['hub'],['speaker','headphone'],['headphone'],['mouse'],['monitor'],['ssd'],['ram'],['router'],['camera'],['software']];
+const base=()=>{const v=st.v||{};return BASE.filter(k=>{const p=PR[k];
+ if(v.cat!=null){if(v.cat==11)return off(p)>=25;return CI[v.cat].includes(p.ic)||(v.cat==2&&/tos|c35/.test(k))}
+ if(v.q){const h=fold(p.n+' '+p.b+' '+p.s.join(' '));return fold(v.q).split(/\s+/).every(w=>h.includes(w))}
+ if(v.sale)return off(p)>0;return true})};
+const BANDS=[['Dưới 1 triệu',0,1e6],['1 – 3 triệu',1e6,3e6],['3 – 5 triệu',3e6,5e6],['Trên 5 triệu',5e6,1e12]];
+const SORT=[['Bán chạy',(a,b)=>b.rv-a.rv],['Giảm nhiều',(a,b)=>off(b)-off(a)],['Giá thấp → cao',(a,b)=>a.p-b.p],['Giá cao → thấp',(a,b)=>b.p-a.p]];
+const result=()=>{const f=st.f;let r=base();if(f.b&&f.b.length)r=r.filter(k=>f.b.includes(PR[k].b));if(f.g!=null)r=r.filter(k=>PR[k].p>=BANDS[f.g][1]&&PR[k].p<BANDS[f.g][2]);return r.sort((a,b)=>SORT[f.s||0][1](PR[a],PR[b]))};
+const title=()=>{const v=st.v||{};return v.cat!=null?CATS[v.cat][1]:v.q?`Kết quả cho “${esc(v.q)}”`:v.sale?'Đang giảm giá':'Tất cả sản phẩm'};
+const brands=()=>[...new Set(base().map(k=>PR[k].b))];
+const chipF=()=>{const f=st.f;return (f.b||[]).map(b=>`<span class="chip on" data-a="brand" data-v="${b}">${b} ✕</span>`).join('')+(f.g!=null?`<span class="chip on" data-a="band" data-v="${f.g}">${BANDS[f.g][0]} ✕</span>`:'')};
+const fBrand=()=>brands().map(b=>`<span class="chip ${(st.f.b||[]).includes(b)?'on':''}" data-a="brand" data-v="${b}">${b} (${base().filter(k=>PR[k].b==b).length})</span>`).join('');
+const fBand=()=>BANDS.map((b,i)=>`<div class="fc g8 sm" style="padding:6px 0" data-a="band" data-v="${i}"><span class="radio ${st.f.g===i?'on':''}"></span>${b[0]}</div>`).join('');
+const none=`<div class="box" style="padding:40px;text-align:center"><b>Không có sản phẩm phù hợp</b><div class="mute sm" style="margin:6px 0 14px">Thử bỏ bớt bộ lọc hoặc từ khoá khác.</div><span class="btn o" data-a="clear">Xoá bộ lọc</span></div>`;
+const fakeKey=k=>'DEMO-'+(PR[k].code||'KEY')+'-0000-XXXX';
+const line=(k,q)=>`<div class="fc g12" style="padding:10px 0;border-bottom:1px solid var(--line)" data-a="pdp" data-v="${k}">${ph(PR[k],'','width:46px;height:46px;flex:none')}<div class="fl sm">${PR[k].n}${q?` × ${q}`:''}</div><b class="sm">${vnd(PR[k].p*(q||1))}</b></div>`;
+const success=()=>{const o=st.order;return `<div style="text-align:center;padding:24px 0"><span style="width:64px;height:64px;border-radius:50%;background:#DCFCE7;color:var(--green);display:inline-grid;place-items:center">${I('check','width:32px;height:32px')}</span><h1 style="margin:12px 0 4px">Đặt hàng thành công</h1><div class="mute">Mã đơn <b>${o.id}</b> · ${o.pay} · đơn mô phỏng</div></div><div class="box" style="padding:16px">${o.items.map(([k,q])=>line(k,q)).join('')}<div class="fc jb" style="padding-top:12px"><b>Tổng</b><span class="price" style="font-size:20px">${vnd(o.total)}</span></div></div>${o.items.filter(([k])=>PR[k].ic=='software').map(([k])=>`<div class="box" style="padding:16px;margin-top:12px;background:#ECFDF5"><b>${I('key')} Key của bạn (mẫu)</b><div class="sm" style="margin-top:4px">${PR[k].n}</div><code>${fakeKey(k)}</code></div>`).join('')}<div class="f g8" style="margin-top:14px"><span class="btn br fl" data-a="track">Theo dõi đơn</span><span class="btn fl" data-a="home">Tiếp tục mua</span></div>`};
+const trackBox=()=>{const o=st.order;return o?`<div class="box" style="padding:16px"><div class="fc jb"><b>${o.id}</b><span class="badge y">Đã xác nhận</span></div>${o.items.map(([k,q])=>line(k,q)).join('')}<div class="fc jb" style="padding-top:10px"><span>Tổng</span><b>${vnd(o.total)}</b></div></div>`:`<div class="box" style="padding:20px;text-align:center"><b>Chưa có đơn nào</b><div class="sm mute">Đặt thử một đơn để xem theo dõi đơn hàng.</div></div>`};
+const cmpPage=()=>{const K=st.cmp,row=(t,f)=>`<tr><td>${t}</td>${K.map(k=>`<td>${f(PR[k],k)}</td>`).join('')}</tr>`;return `<h1>So sánh sản phẩm</h1>${K.length?`<table class="table box">${row('Sản phẩm',p=>`${ph(p,'','width:110px;height:110px')}<b>${p.n}</b>`)}${row('Giá',p=>`<span class="price">${vnd(p.p)}</span>`)}${row('Giảm',p=>off(p)?off(p)+'%':'—')}${row('Thương hiệu',p=>p.b)}${row('Thông số',p=>p.s.join('<br>'))}${row('Đánh giá',p=>p.r+' ★ ('+p.rv+')')}${row('',(p,k)=>`<span class="btn p sm" data-a="add" data-v="${k}">Thêm vào giỏ</span> <span class="btn sm" data-a="cmp" data-v="${k}">Bỏ</span>`)}</table>`:none}`};
+
+/* ---------- trang desktop riêng của demo ---------- */
+const swKey=()=>{const [d,y]=st.sw,key=`sw_${d}_${y}`,b={1:590,3:790,5:1090,10:1690}[d],m={1:1,2:1.7,3:2.4}[y],p=Math.round(b*m)*1000;PR[key]={...PR.kas,n:`Kaspersky Premium · ${d} thiết bị · ${y} năm`,p,o:Math.round(p*1.45/1000)*1000,code:'KPR'+d+y};return key};
+const PG={
+ list:()=>{const r=result();return header()+`<div class="wrap" style="background:var(--bg);min-height:600px"><div class="crumb"><span data-a="home">Trang chủ</span> ${I('chev')} <b>${title()}</b></div><div class="fc g12" style="margin:10px 0 16px"><h1 style="font-size:28px;margin:0">${title()}</h1><span class="mute">${r.length} sản phẩm mẫu</span></div><div class="f g20"><div class="box" style="width:250px;flex:none;padding:16px;align-self:flex-start"><div class="fc jb"><b>Bộ lọc</b><span class="xs" style="color:var(--brand)" data-a="clear">Xoá tất cả</span></div><div class="b sm" style="margin:14px 0 8px">Thương hiệu</div><div class="f g6 wrapf">${fBrand()}</div><div class="b sm" style="margin:16px 0 6px">Khoảng giá</div>${fBand()}</div><div class="fl"><div class="f g8 wrapf" style="margin-bottom:14px"><div class="seg">${SORT.map((s,i)=>`<div class="${(st.f.s||0)==i?'on':''}" data-a="sort" data-v="${i}">${s[0]}</div>`).join('')}</div>${chipF()}</div>${r.length?`<div class="grid4">${r.map(k=>card(k,{cmp:1,cmpOn:st.cmp.includes(k)})).join('')}</div>`:none}</div></div></div>${st.cmp.length?`<div style="position:sticky;bottom:12px;margin:12px 32px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;z-index:10" class="fc g12"><b>So sánh (${st.cmp.length}/4)</b>${st.cmp.map(k=>`<span class="sm" data-a="cmp" data-v="${k}" style="background:#1E293B;border-radius:8px;padding:8px">${PR[k].n.slice(0,22)}… ✕</span>`).join('')}<span class="btn p" data-a="compare" style="margin-left:auto">So sánh ngay</span></div>`:''}${footer()}`},
+ pdp:()=>S.pdp(st.v),
+ cart:()=>st.cart.length?S.cart({cart:st.cart,t:totals(),coupon:st.coupon}):header()+`<div class="wrap" style="text-align:center;padding:100px"><h1>Giỏ hàng trống</h1><span class="btn p lg" data-a="home">Mua sắm ngay</span></div>`,
+ done:()=>header()+`<div class="wrap" style="max-width:700px;margin:auto;min-height:500px">${success()}</div>`,
+ compare:()=>header()+`<div class="wrap" style="min-height:500px">${cmpPage()}</div>`,
+ builder:()=>S.builder(st.build),
+ track:()=>header({nonav:1})+`<div class="wrap" style="max-width:700px;margin:auto;min-height:500px"><h1>Đơn hàng của bạn</h1>${trackBox()}</div>`,
+};
+
+/* ---------- trang mobile ---------- */
+const mh=(t)=>`<div class="fc g10" style="padding:8px 14px 12px;background:#fff;flex:none"><span data-a="back">${I('chevl','width:24px;height:24px')}</span><b class="fl" style="font-size:17px">${t}</b><span data-a="cart" style="position:relative">${I('cart','width:22px;height:22px')}${count()?`<span class="cnt" style="top:-9px;right:-9px">${count()}</span>`:''}</span></div>`;
+const tb=on=>tabbar(on).replace('>2</span>','>'+count()+'</span>');
+const shell=(top,body,foot)=>`<div class="mshell">${sbar()}${top}<div class="mb">${body}</div>${foot}</div>`;
+const mcards=r=>`<div class="mg">${r.map(k=>card(k,{sm:1})).join('')}</div>`;
+const minp=(id,l)=>`<div class="inp" style="margin-top:8px"><input data-f="${id}" placeholder="${l}"></div>`;
+const MP={
+ home:()=>shell(`<div class="mh" style="flex:none"><div class="fc jb" style="margin-bottom:10px"><b style="font-size:18px">ADComputer</b><span data-a="chat">${I('chat','width:22px;height:22px')}</span></div><div class="ms">${I('search','width:16px;height:16px')}<input data-mq placeholder="Tìm sản phẩm… rồi Enter"></div></div>`,
+  `<div data-a="cat" data-v="1" style="border-radius:16px;background:linear-gradient(120deg,#071A3A,#0B4DA2);color:#fff;padding:18px"><span class="badge" style="background:var(--lime);color:#0B1F0A">TUẦN LỄ UGREEN</span><div class="xb" style="font-size:22px;margin:8px 0">Sạc, Hub & Cáp<br>giảm đến <span style="color:#FFD43B">40%</span></div><span class="btn p sm">Mua ngay</span></div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0">${CATS.slice(0,10).map(([i,t],j)=>`<div class="col g4" data-a="cat" data-v="${j}" style="align-items:center;text-align:center;font-size:10.5px;font-weight:600">${ph(i,'','width:48px;height:48px;background:#fff;color:var(--brand)')}${t}</div>`).join('')}</div><div class="f g8" style="margin-bottom:14px"><span class="btn br fl" data-a="cat" data-v="10">Key bản quyền</span><span class="btn o fl" data-a="all">Tất cả sản phẩm</span></div><div class="fc jb" style="margin-bottom:10px"><b style="color:var(--red)">⚡ FLASH SALE</b><span class="seeall" data-a="sale">Xem tất cả</span></div>${mcards(['hd140','hub','w800','cs900','mr4','g502'])}`,tb(0)),
+ menu:()=>shell(`<div style="padding:8px 14px 12px;background:#fff"><b style="font-size:18px">Danh mục</b></div>`,CATS.map(([i,t],j)=>`<div class="box fc g12" data-a="cat" data-v="${j}" style="padding:12px;margin-bottom:8px">${I(i,'color:var(--brand)')}<b class="fl sm">${t}</b>${I('chev')}</div>`).join(''),tb(1)),
+ list:()=>{const r=result();return shell(mh(title()),`<div class="f g6 wrapf" style="margin-bottom:10px"><span class="chip" data-a="sheet">${I('filter','width:14px;height:14px')} Lọc</span><span class="chip" data-a="sortn">${SORT[st.f.s||0][0]}</span>${chipF()}</div>${r.length?mcards(r):none}`,tb(1))+(st.sheet?`<div class="overlay" data-a="sheet" style="z-index:7"></div><div class="sheet"><div class="grab"></div><div class="fc jb"><b>Bộ lọc</b><span data-a="clear" class="sm" style="color:var(--brand)">Đặt lại</span></div><div class="f g6 wrapf" style="margin:12px 0">${fBrand()}</div>${fBand()}<span class="btn br lg w" data-a="sheet">Xem ${r.length} kết quả</span></div>`:'')},
+ pdp:()=>{const p=PR[st.v];return shell(mh(p.b),`<div class="gal">${[...Array(IMG[p.im]).keys()].map(i=>`<div class="ph im"><img src="${src(p.im,i)}" alt=""></div>`).join('')}</div><div class="b" style="font-size:17px;margin:12px 0 4px">${p.n}</div><div class="xs mute">★ ${p.r} (${p.rv} đánh giá)</div><div class="fc g8" style="margin:10px 0"><span class="price" style="font-size:24px">${vnd(p.p)}</span>${p.o?`<span class="old">${vnd(p.o)}</span><span class="badge">-${off(p)}%</span>`:''}</div>${p.p>=3e6?`<span class="btn o sm" data-a="inst">Tính trả góp 0%</span>`:''}<div class="box" style="padding:12px;margin:12px 0"><b class="sm">Thông số chính</b>${p.s.map(x=>`<div class="sm" style="padding:5px 0">✓ ${x}</div>`).join('')}</div><b>Sản phẩm khác</b><div style="height:8px"></div>${mcards(BASE.filter(k=>k!=st.v&&(PR[k].b==p.b||PR[k].ic==p.ic)).slice(0,4))}`,`<div class="mfoot"><span class="btn o fl" style="height:48px" data-a="add" data-v="${st.v}">Thêm giỏ</span><span class="btn p fl" style="height:48px" data-a="buy" data-v="${st.v}">MUA NGAY</span></div>`)},
+ cart:()=>{const t=totals();return st.cart.length?shell(mh('Giỏ hàng & thanh toán'),`<div class="box" style="padding:12px">${st.cart.map(([k,q])=>`<div class="fc g10" style="padding:8px 0">${ph(PR[k],'','width:48px;height:48px;flex:none')}<div class="fl"><div class="xs b">${PR[k].n}</div><span class="price sm">${vnd(PR[k].p)}</span></div><div class="stepper" style="height:32px"><span data-a="dec" data-v="${k}">−</span><b>${q}</b><span data-a="inc" data-v="${k}">+</span></div></div>`).join('')}</div><div class="box" style="padding:12px;margin-top:10px"><b class="sm">Người nhận (nhập dữ liệu thử)</b>${minp('name','Họ và tên')}${minp('phone','Số điện thoại')}${minp('addr','Địa chỉ')}</div><div class="box" style="padding:12px;margin-top:10px"><b class="sm">Thanh toán</b>${['Chuyển khoản VietQR','Thanh toán khi nhận (COD)'].map((x,i)=>`<div class="fc g8 sm" style="padding:8px 0"><span class="radio ${i?'':'on'}"></span><span>${x}</span></div>`).join('')}</div><span class="chip ${st.coupon?'on':''}" data-a="coupon" style="margin-top:10px">Mã ADXMAS −100k</span>`,`<div class="mfoot"><div class="fl"><div class="xs mute">Tổng</div><span class="price" style="font-size:20px">${vnd(t.total)}</span></div><span class="btn p lg" data-a="order">ĐẶT HÀNG</span></div>`):shell(mh('Giỏ hàng'),`<div style="text-align:center;padding:80px 0"><b>Giỏ hàng trống</b><br><br><span class="btn p" data-a="home">Mua sắm ngay</span></div>`,tb(3))},
+ done:()=>shell(mh('Hoàn tất'),success(),tb(0)),
+ track:()=>shell(mh('Tra cứu đơn hàng'),trackBox(),tb(2)),
+ compare:()=>shell(mh('So sánh'),`<div style="overflow:auto">${cmpPage()}</div>`,tb(1)),
+ account:()=>shell(mh('Tài khoản'),`<div class="box" style="padding:16px;background:linear-gradient(135deg,#475569,#94A3B8);color:#fff"><b>Nguyễn Văn A (mẫu)</b><div>Thành viên Bạc · 1.240 điểm</div></div><h3>Đơn gần đây</h3>${trackBox()}`,tb(4)),
+};
+MP.lookup=MP.track;MP.software=MP.home;
+
+/* ---------- vẽ trang ---------- */
+function draw(top){
+ const keep=!top&&st.r=='cart'?{v:[...SC.querySelectorAll('input')].map(i=>i.value),c:[...SC.querySelectorAll('.radio,.seg>div,.tog')].map(e=>e.className)}:null;
+ const y=ST.scrollTop,mb=SC.querySelector('.mb'),my=mb?mb.scrollTop:0,m=dev=='m';
+ if(m&&!MP[st.r])st.r='home'; if(!m&&!PG[st.r]&&!S[st.r])st.r='home';
+ E.classList.toggle('mob',m);$('dd').classList.toggle('on',!m);$('dm').classList.toggle('on',m);save();
+ SC.style.zoom=1;SC.innerHTML=`<div class="scr ${m?'m':'d'}" data-page="${st.r}">${m?MP[st.r]():(PG[st.r]||S[st.r])()}</div>`;
+ if(m){SC.style.width='100%';SC.style.zoom=innerWidth<=700?1:Math.min(1,(ST.clientHeight-40)/866)}
+ else{SC.style.width='1280px';SC.style.zoom=ST.clientWidth/1280;enhance()}
+ if(keep){SC.querySelectorAll('input').forEach((i,n)=>{if(keep.v[n]!=null)i.value=keep.v[n]});SC.querySelectorAll('.radio,.seg>div,.tog').forEach((e,n)=>{if(keep.c[n]!=null)e.className=keep.c[n]})}
+ if(st.r=='list')history.replaceState({...history.state,f:st.f},'');ST.scrollTop=top?0:y;const nb=SC.querySelector('.mb');if(nb&&!top)nb.scrollTop=my;
+}
+/* biến ô tĩnh trong mockup thành ô nhập thật */
+function enhance(){
+ const c=SC.querySelector('.hact .cnt');if(c){c.textContent=count();c.style.display=count()?'':'none'}
+ const q=SC.querySelector('.srch .fl');if(q){const i=document.createElement('input');i.dataset.q=1;i.className='fl';i.placeholder='Tìm chuột, hub, cáp HDMI, Kaspersky…';i.value=(st.v&&st.v.q)||'';q.replaceWith(i)}
+ SC.querySelectorAll('.inp').forEach(d=>{const s=d.querySelector('svg'),t=d.textContent.trim(),i=document.createElement('input');if(st.r=='lookup'&&d.classList.contains('fill'))i.value=t;else i.placeholder=d.classList.contains('fill')?'Nhập dữ liệu thử':t;d.textContent='';if(s)d.append(s);d.append(i)});
+ if(st.r=='cart'){const f=SC.querySelectorAll('.box .inp input');['name','phone','addr'].forEach((n,i)=>f[i]&&(f[i].dataset.f=n))}
+ if(st.r=='lookup'){const res=SC.querySelector('.wrap').lastElementChild;res.style.display=st.lk==null?'none':'flex';[...res.children].forEach((b,i)=>b.style.display=st.lk==i?'':'none');
+  SC.querySelectorAll('.wrap .seg>div').forEach((e,i)=>e.classList.toggle('on',(st.tab||0)==i))}
+ if(st.r=='software'){const [d,y]=st.sw,p=PR[swKey()];SC.querySelectorAll('.wrap .chip').forEach(c=>{const x=c.textContent.match(/^(\d+) (thiết bị|năm)/);if(x)c.classList.toggle('on',+x[1]==(x[2]=='năm'?y:d))});
+  const pr=SC.querySelector('.wrap .price');pr.textContent=vnd(p.p)+'*';pr.nextElementSibling.textContent=vnd(p.o);pr.parentElement.nextElementSibling.textContent=`${d} thiết bị · ${y} năm · gồm VAT`}
+ if(st.r=='pdp'){const b=SC.querySelector('.stepper b');if(b)b.textContent=st.qty}
+}
+function suggest(i){
+ $('dsug')&&$('dsug').remove();const q=i.value.trim();if(!q)return;const o=[st.v];st.v={q};const r=base().slice(0,5);st.v=o[0];
+ const d=document.createElement('div');d.id='dsug';d.innerHTML=r.length?r.map(k=>`<div class="fc g12" data-a="pdp" data-v="${k}">${ph(PR[k],'','width:42px;height:42px')}<span class="fl sm b">${PR[k].n}</span><span class="price sm">${vnd(PR[k].p)}</span></div>`).join('')+`<div class="seeall" data-a="q">Xem tất cả kết quả</div>`:'<div class="sm mute">Không tìm thấy trong dữ liệu mẫu</div>';i.closest('.srch').append(d)}
+
+/* ---------- hành động ---------- */
+const finish=pay=>{const t=totals();st.order={id:'#AD-DEMO-'+String(Date.now()).slice(-4),items:st.cart.map(c=>[...c]),total:t.total,pay};st.cart=[];st.coupon=false;st.combo=[];go('done')};
+const order=()=>{let ok=true;const pickup=[...SC.querySelectorAll('.seg .on')].some(e=>/showroom/.test(e.textContent));
+ SC.querySelectorAll('[data-f]').forEach(i=>{const v=i.value.trim(),bad=i.dataset.f=='phone'?!/^0\d{9}$/.test(v.replace(/[ .]/g,'')):i.dataset.f=='addr'&&pickup?false:v.length<2;i.parentElement.classList.toggle('err',bad);if(bad&&ok){ok=false;i.focus()}});
+ if(!ok)return toast('Nhập tên, số điện thoại 10 số và địa chỉ (dữ liệu thử)');
+ const on=[...SC.querySelectorAll('.radio.on')].map(r=>r.parentElement.textContent).join(' ');
+ const pay=/VietQR/.test(on)?'VietQR':/COD/.test(on)?'COD':/Trả góp/.test(on)?'Trả góp':'Thẻ / ví';
+ if(pay!='VietQR')return finish(pay);
+ modal(`<div style="text-align:center"><h2>Quét VietQR để thanh toán</h2><div style="width:180px;height:180px;margin:auto;background:var(--bg);border-radius:16px;display:grid;place-items:center">${I('qr','width:100px;height:100px')}</div><p class="mute">Mã minh hoạ, không thanh toán được</p><div class="price" style="font-size:24px;margin-bottom:12px">${vnd(totals().total)}</div><span class="btn p lg w" data-a="paid">Giả lập đã thanh toán</span></div>`)};
+const inst=()=>{const p=PR[st.v];modal(`<h2>Trả góp 0% (ước tính)</h2><p>${p.n}: ${vnd(p.p)}</p>${[3,6,12].map(n=>`<div class="fc jb" style="padding:12px 0;border-bottom:1px solid var(--line)"><span>${n} tháng</span><b class="price">${vnd(Math.round(p.p/n/1000)*1000)}/tháng</b></div>`).join('')}<span class="btn p w" style="margin-top:14px" data-a="buy" data-v="${st.v}">Mua trả góp</span>`)};
+const BUILD=['monitor','mouse','keyboard','speaker','headphone','hub','cable','router','ssd','software'];
+const A={close,img:(v,el)=>{SC.querySelector('#dmain img').src=v;el.parentElement.querySelectorAll('.th').forEach(x=>x.classList.toggle('on',x==el))},home:()=>go('home'),back,cart:()=>go('cart'),track:()=>go('track'),all:()=>list({}),sale:()=>list({sale:1}),
+ cat:v=>list({cat:+v}),pdp:v=>go('pdp',v),q:()=>list({q:SC.querySelector('[data-q]').value.trim()}),
+ add:v=>{add(v);close();draw();toast('Đã thêm vào giỏ hàng')},buy:v=>{add(v,st.qty);go('cart')},
+ inc:v=>{setQ(v,1);draw()},dec:v=>{setQ(v,-1);draw()},coupon:()=>{st.coupon=!st.coupon;draw()},order,paid:()=>finish('VietQR'),inst,
+ brand:v=>{const b=st.f.b||[];st.f={...st.f,b:b.includes(v)?b.filter(x=>x!=v):[...b,v]};draw()},band:v=>{st.f={...st.f,g:st.f.g===+v?null:+v};draw()},
+ sort:v=>{st.f={...st.f,s:+v};draw()},sortn:()=>{st.f={...st.f,s:((st.f.s||0)+1)%SORT.length};draw()},clear:()=>{st.f={};if(!base().length)st.v={};draw()},sheet:()=>{st.sheet=!st.sheet;draw()},
+ cmp:v=>{if(st.cmp.includes(v))st.cmp=st.cmp.filter(x=>x!=v);else if(st.cmp.length<4)st.cmp.push(v);else toast('Tối đa 4 sản phẩm');draw()},compare:()=>go('compare'),
+ pick:v=>{const o=BASE.filter(k=>PR[k].ic==v);modal(`<h2>Chọn sản phẩm</h2>${o.map(k=>`<div data-a="pickk" data-v="${v}|${k}">${line(k).replace('data-a="pdp"','')}</div>`).join('')||'<p class="mute">Chưa có sản phẩm mẫu cho hạng mục này.</p>'}`)},
+ pickk:v=>{const [c,k]=v.split('|');st.build[c]=k;close();draw()},unpick:v=>{delete st.build[v];draw()},
+ buildadd:()=>{const ks=Object.values(st.build);ks.forEach(k=>add(k));st.combo=ks.length>=3?ks.map(k=>[k,1]):[];go('cart')},
+ chat:()=>modal(`<h2>Chat với ADComputer</h2>${['Mua hàng · Zalo 0972.590.455','Doanh nghiệp & VAT · 024.6292.4186','Bảo hành · Zalo 0397.891.646'].map(x=>`<div class="box" style="padding:14px;margin-top:8px">${x}</div>`).join('')}`)};
+
+/* chữ trên nút/liên kết trong mockup → hành động */
+const RULES=[
+ [/^mua & nhan key/,()=>{add(swKey());go('cart')}],
+ [/^them vao gio/,()=>{add(st.r=='software'?swKey():st.v,st.qty);draw();toast('Đã thêm vào giỏ hàng')},/pdp|software/],
+ [/^them ca 3/,()=>{bundleOf(st.v).forEach(k=>add(k));draw();toast('Đã thêm 3 sản phẩm')}],
+ [/^mua ngay/,()=>st.r=='pdp'?A.buy(st.v):list({cat:1})],
+ [/^tra gop 0%|^tinh tra gop/,inst,/pdp/],
+ [/^so sanh$/,()=>{if(!st.cmp.includes(st.v))st.cmp.push(st.v);go('compare')},/pdp/],
+ [/^dat hang$/,order],[/^adxmas/,A.coupon],[/^ap dung/,()=>{const i=[...SC.querySelectorAll('.inp input')].pop();st.coupon=/adxmas/i.test(i.value);draw();toast(st.coupon?'Đã áp dụng ADXMAS':'Mã demo: ADXMAS')}],
+ [/^them tat ca vao gio|^dat hang & nho/,A.buildadd],
+ [/^mua key|^xem tat ca key/,()=>go('software')],[/^bat dau build|^combo tiet kiem|^mua cho van phong/,()=>go('builder')],
+ [/^xem 614/,()=>list({q:'ugreen'})],[/^flash sale/,()=>list({sale:1})],
+ [/^tat ca bai viet|^huong dan & tin tuc/,()=>go('news')],
+ [/^xem tat ca 57/,()=>list({cat:2})],[/^xem tat ca|^xem them$/,()=>list({sale:1})],
+ [/^loa (kiem am|bluetooth|vi tinh)|^soundbar|^tat ca$/,()=>list({cat:2}),/home/],
+ [/^tra cuu don|^tra cuu bao hanh/,t=>{st.tab=/bao hanh/.test(t)?1:0;st.lk=null;go('lookup')}],
+ [/^tra cuu$/,()=>{st.lk=st.tab||0;if(st.lk==2){st.lk=null;return toast('Tra hoá đơn chưa có trong demo')}draw()},/lookup/],
+ [/^theo doi/,()=>{st.tab=0;st.lk=0;go('lookup')}],[/^mua lai/,()=>{add('cs900');go('cart')}],[/^gia han/,()=>{add('bkav');go('cart')}],
+ [/^showroom|^khach doanh nghiep|^hotline|^hn:|^hcm:/,()=>go('showroom')],
+ [/^trang chu$/,()=>go('home')],
+];
+function click(e){
+ const t=e.target;if(t.tagName=='INPUT')return;
+ const a=t.closest('[data-a]');if(a)return A[a.dataset.a](a.dataset.v,a);
+ if(!SC.contains(t))return;$('dsug')&&$('dsug').remove();
+ const c=t.closest('.card');
+ if(c){const k=c.dataset.k;if(!k)return go('software');if(t.closest('.addc'))return A.add(k);if(t.closest('.cmp'))return A.cmp(k);return k=='kas'&&dev=='d'?go('software'):go('pdp',k)}
+ const m=t.closest('.tabbar>div');if(m)return go(['home','menu','track','cart','account'][[...m.parentElement.children].indexOf(m)]);
+ if(t.closest('.logo'))return go('home');
+ if(t.closest('.dmbtn'))return st.r=='mega'?back():go('mega');
+ if(t.closest('.srch .go'))return A.q();
+ const h=t.closest('.hact>div');if(h)return go(['builder','lookup','account','cart'][[...h.parentElement.children].indexOf(h)]);
+ const row=t.closest('[data-row]');
+ if(row){const s=t.closest('.stepper span');if(s)return A[s==s.parentElement.firstElementChild?'dec':'inc'](row.dataset.row);if(t.closest('svg')&&t.closest('span')==row.lastElementChild){st.cart=st.cart.filter(x=>x[0]!=row.dataset.row);return draw()}return}
+ const sp=t.closest('.stepper span');if(sp&&st.r=='pdp'){st.qty=Math.max(1,st.qty+(sp==sp.parentElement.firstElementChild?-1:1));return enhanceQty()}
+ const sw=t.closest('.chip');if(sw&&st.r=='software'){const x=sw.textContent.match(/^(\d+) (thiết bị|năm)/);if(x){st.sw[x[2]=='năm'?1:0]=+x[1];return draw()}}
+ /* danh mục & thương hiệu, dò từ phần tử nhỏ ra lớn */
+ for(let n=t;n&&n!==SC;n=n.parentElement){const x=fold(n.textContent.trim().replace(/\s+/g,' '));if(x.length>70)break;if(!x)continue;
+  const ci=CATS.findIndex(y=>fold(y[1])==x);if(ci>=0)return list({cat:ci});
+  if(n.matches('.nav .chip'))return list({q:x});
+  for(const [re,fn,pg] of RULES)if(re.test(x)&&(!pg||pg.test(st.r)))return fn(x)}
+ if(st.r=='lookup'){const g=t.closest('.seg>div');if(g){st.tab=[...g.parentElement.children].indexOf(g);st.lk=null;return draw()}}
+ if(st.r=='mega'){if(t.classList.contains('overlay'))return back();const x=t.closest('.sm');if(x)return list({cat:0})}
+ const tab=t.closest('.tabs>div');if(tab){[...tab.parentElement.children].forEach(x=>x.classList.toggle('on',x==tab));const w={'Mô tả':'Điểm nổi bật','Thông số kỹ thuật':'Thông số chính'}[tab.textContent]||(/Đánh giá/.test(tab.textContent)?'Đánh giá từ khách':'');const el=w&&[...SC.querySelectorAll('.b')].find(x=>x.textContent.startsWith(w));return el?el.scrollIntoView({behavior:'smooth',block:'center'}):toast('Mục này chưa có trong demo')}
+ const tog=t.closest('.tog');if(tog)return tog.classList.toggle('off');
+ const cb=t.closest('.cb');if(cb){cb.classList.toggle('on');cb.innerHTML=cb.classList.contains('on')?I('check'):'';return}
+ let rr=t.closest('div');while(rr&&rr!==SC&&!rr.querySelector(':scope>.radio'))rr=rr.parentElement;
+ if(rr&&rr!==SC){rr.parentElement.querySelectorAll('.radio').forEach(x=>x.classList.remove('on'));rr.querySelector('.radio').classList.add('on');return}
+ const g=t.closest('.seg>div,.chip');if(g&&g.parentElement.querySelector(':scope>.on')){[...g.parentElement.children].forEach(x=>x.classList.toggle('on',x==g));return}
+ if(t.closest('.btn,.seeall,.foot .lnk div,.chip'))toast('Phần này chưa có trong bản demo');
+}
+const enhanceQty=()=>{SC.querySelector('.stepper b').textContent=st.qty};
+
+/* ---------- tour ---------- */
+const T=[
+ ['d','home',null,'.srch','Tìm kiếm thông minh','Gõ “chuot” không dấu vẫn ra đúng chuột, kèm giá ngay khi gõ.'],
+ ['d','mega',null,'.hd+div>div:last-child','Mega menu','Tìm theo loại, hãng, chuẩn kết nối hoặc mức giá.'],
+ ['d','list',{cat:2},'.wrap .box','Lọc và so sánh','Lọc theo hãng và giá; tick “So sánh” trên thẻ sản phẩm.'],
+ ['d','pdp','mr4','.wrap .price','Trang sản phẩm','Giá, tiết kiệm, trả góp, tồn kho showroom và nút Mua ngay.'],
+ ['d','cart',null,'.btn.p.lg','Thanh toán một trang','Đổi số lượng, áp mã ADXMAS, chọn VietQR rồi đặt hàng.'],
+ ['d','builder',null,'.wrap .seg','Build góc làm việc','Đổi từng món, tự tính tổng và giảm 5% combo.'],
+ ['d','software',null,'.wrap .chip','Phần mềm bản quyền','Chọn số máy và thời hạn, giá đổi ngay; mua xong nhận key.'],
+ ['d','account',null,'.wrap .bar','Tài khoản','Điểm thưởng, kho key và đơn hàng ở một nơi.'],
+ ['m','home',null,'.tabbar','Trải nghiệm mobile','Thanh tab cố định. Giỏ hàng dùng chung với bản desktop.'],
+];
+const tourGo=n=>{if(n<0||n>=T.length)return tourEnd();tour=n;const [d,r,v,sel,h,x]=T[n];dev=innerWidth<=700?'m':d;if(r=='cart'&&!st.cart.length)add('mr4');st.r=r;st.v=v;st.f={};close();draw(true);
+ const el=SC.querySelector(sel);if(el){el.classList.add('thl');if(n!=1)el.scrollIntoView({block:'center'})}
+ $('dtour').className='on';$('dtour').innerHTML=`<div style="color:#F59E0B;font-size:12px;font-weight:700">${n+1} / ${T.length}</div><b style="font-size:17px">${h}</b><div style="margin:4px 0 12px;color:#CBD5E1;font-size:14px">${x}</div><div class="f g8"><button data-t="p">← Trước</button><button data-t="n" class="hot">${n==T.length-1?'Xong':'Tiếp →'}</button><button data-t="a">${auto?'Dừng tự chạy':'Tự chạy'}</button><span style="flex:1"></span><button data-t="x">Tự khám phá</button></div>`};
+const tourEnd=()=>{tour=-1;clearInterval(auto);auto=null;$('dtour').className='';SC.querySelectorAll('.thl').forEach(e=>e.classList.remove('thl'))};
+$('dtour').onclick=e=>{const a=e.target.dataset.t;if(a=='p')tourGo(Math.max(0,tour-1));if(a=='n')tourGo(tour+1);if(a=='x')tourEnd();if(a=='a'){if(auto){clearInterval(auto);auto=null}else auto=setInterval(()=>tourGo(tour+1),4500);tourGo(tour)}};
+
+/* ---------- gắn sự kiện ---------- */
+E.addEventListener('click',e=>{if(e.target==$('dmodal'))return close();if(!e.target.closest('#dbar,#dtour,#dchat'))click(e)});
+E.addEventListener('input',e=>{if(e.target.dataset.q)suggest(e.target);e.target.parentElement.classList.remove('err')});
+E.addEventListener('keydown',e=>{if(e.key=='Enter'&&('q' in e.target.dataset||'mq' in e.target.dataset)&&e.target.value.trim())list({q:e.target.value.trim()})});
+addEventListener('keydown',e=>{if(e.key!='Escape'||!E.classList.contains('on'))return;if($('dmodal').classList.contains('on'))close();else if(tour>=0)tourEnd()});
+addEventListener('resize',()=>{const n=innerWidth<=700;if(n!=narrow){narrow=n;dev=n?'m':'d';draw(true)}else if(dev=='d')SC.style.zoom=ST.clientWidth/1280});
+let narrow=innerWidth<=700;if(narrow)dev='m';
+$('dback').onclick=back;$('dchat').onclick=A.chat;
+$('dd').onclick=()=>{tourEnd();dev='d';draw(true)};$('dm').onclick=()=>{tourEnd();dev='m';draw(true)};
+$('dreset').onclick=()=>{tourEnd();close();st=fresh();push();draw(true);toast('Đã làm mới demo')};$('dt').onclick=()=>tourGo(0);
+addEventListener('popstate',fromUrl);load();fromUrl();
+})();
+</script>
+</body>
+</html>
