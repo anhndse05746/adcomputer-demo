@@ -1,0 +1,9 @@
+/* Hiển thị đơn hàng: dùng ở trang đơn hàng, tài khoản và tra cứu. */
+import { icon } from './icons.js';
+import { byId, vnd, esc, img, url } from './catalog.js';
+
+const STEPS = [['circle-check', 'Đã đặt hàng'], ['phone', 'Xác nhận'], ['package', 'Đóng gói'], ['truck', 'Đang giao'], ['house', 'Hoàn tất']];
+export const when = t => new Date(t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const timeline = n => `<ol class="tl">${STEPS.map(([i, t], k) => `<li class="${k < n ? 'ok' : k === n ? 'now' : ''}"><i>${icon(i)}</i><span>${t}</span></li>`).join('')}</ol>`;
+export const orderFull = o => `<div class="bx od"><div class="od-h"><div><h2>Đơn ${o.code}</h2><small>Đặt lúc ${when(o.at)}</small></div><span class="tagx">Chờ xác nhận</span></div>${timeline(1)}<div class="od-g"><div><h3>Người nhận</h3><p>${esc(o.name)}<br>${esc(o.phone)}<br>${esc(o.ship)}</p></div><div><h3>Thanh toán</h3><p>${esc(o.pay)}${o.vat ? `<br>Hoá đơn VAT: ${esc(o.vat)}` : ''}</p></div></div><ul class="mini">${o.items.map(l => { const p = byId.get(l.id); return p ? `<li><span class="mi"><img src="${img(p, 0, 1)}" alt="" width="60" height="60"><em>${l.q}</em></span><a href="${url(p)}">${esc(p.n)}</a><b>${vnd(l.p * l.q)}</b></li>` : ''; }).join('')}</ul>${o.cut ? `<div class="row ok"><span>Mã giảm giá</span><span>-${vnd(o.cut)}</span></div>` : ''}<div class="row tot"><span>Tổng cộng</span><b>${vnd(o.total)}</b></div></div>`;
+export const orderRow = o => `<a class="or" href="don-hang.html?ma=${o.code}"><span class="or-i">${o.items.slice(0, 3).map(l => byId.get(l.id)).filter(Boolean).map(p => `<img src="${img(p, 0, 1)}" alt="" width="52" height="52">`).join('')}</span><span><b>${o.code}</b><small>${when(o.at)} · ${o.items.reduce((a, l) => a + l.q, 0)} sản phẩm</small></span><span class="tagx">Chờ xác nhận</span><b>${vnd(o.total)}</b>${icon('chevron-right')}</a>`;
